@@ -1,0 +1,16 @@
+{
+  "name": "kids-workspace",
+  "version": "1.0.0",
+  "description": "小小成长工作台 - 集日常打卡勋章、零花钱激励与纯中文国际象棋训练于一体的家庭 NAS 系统",
+  "type": "module",
+  "scripts": {
+    "start": "node --no-warnings server/index.mjs",
+    "dev": "node --no-warnings --watch server/index.mjs",
+    "test": "node scripts/verify.mjs",
+    "seed:build": "node scripts/build_starter_pack.mjs",
+    "import:lichess": "node scripts/import_lichess.mjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  }
+}

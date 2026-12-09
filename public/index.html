@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2E6F4E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>小小成长工作台</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <!-- 顶栏导航 -->
+  <header class="topbar">
+    <div class="brand-box" id="brandHomeBtn">
+      <img class="brand-logo" src="/icon.svg" alt="工作台图标" />
+      <div>
+        <div class="brand-title">小小成长工作台</div>
+        <div class="brand-sub" id="childGreetingSub">每天打卡攒勋章</div>
+      </div>
+    </div>
+
+    <nav class="nav-pills" id="topNav">
+      <button type="button" class="nav-pill active" data-module="workbench">🏠 成长打卡</button>
+      <button type="button" class="nav-pill" data-module="chess">
+        ♟️ 国际象棋
+        <span class="badge-count hidden" id="navMistakeBadge">0</span>
+      </button>
+      <button type="button" class="nav-pill" data-module="wallet">💰 零花钱</button>
+    </nav>
+
+    <div class="topbar-right">
+      <div class="stat-chip timer-chip hidden" id="timerChip" title="今日练棋护眼计时">
+        ⏱️ <span id="timerText">剩 20 分</span>
+      </div>
+      <div class="stat-chip" id="topBalanceChip" title="点击查看零花钱账本">
+        💰 <span id="topBalanceText">0 元</span>
+      </div>
+      <button type="button" class="icon-btn" id="voiceToggleBtn" title="语音表扬开关">🗣️</button>
+      <button type="button" class="icon-btn" id="soundToggleBtn" title="音效开关">🔊</button>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ==================== 模块一：工作台首页（当周勋章墙 + 8项打卡） ==================== -->
+    <section id="mod-workbench">
+      <div class="workbench-hero">
+        <div class="hero-top-row">
+          <div>
+            <h1 class="hero-greeting" id="wbGreeting">宝贝，今天也来收集闪亮勋章吧！</h1>
+            <p class="hero-week-tag" id="wbWeekTag">本周周期：--（每周一自动开启新一轮勋章挑战，零花钱永久累计）</p>
+          </div>
+
+          <div class="wallet-pill-group">
+            <div class="wallet-box gold-box">
+              <div class="wallet-num" id="wbBalanceNum">0 元</div>
+              <div class="wallet-label">💰 累计零花钱余额</div>
+            </div>
+            <div class="wallet-box">
+              <div class="wallet-num" id="wbWeekBadgesNum">0 枚</div>
+              <div class="wallet-label" id="wbWeekEarnedLabel">🏅 本周已赚 0 元</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 当周勋章展示柜 -->
+        <div class="medal-cabinet">
+          <div class="medal-cabinet-head">
+            <div style="font-size:15px; font-weight:900;">🏅 本周勋章展柜（每枚 +1 元，下周一自动清零开启新挑战）</div>
+            <div class="grand-slam-pill" id="wbGrandSlamPill">🏆 本周大满贯进度：0 / 8（全亮再奖 +2 元）</div>
+          </div>
+          <div class="medal-shelf" id="wbMedalShelf"></div>
+        </div>
+      </div>
+
+      <!-- 置顶：本周象棋课作业快捷入口 -->
+      <div class="homework-strip hidden" id="wbHomeworkStrip">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <div style="font-size:17px; font-weight:900; color:#5b319c;">📝 本周象棋课作业（点一下直接开练）</div>
+          <button type="button" class="btn btn-soft" id="wbGoAllChessBtn" style="padding:6px 12px; font-size:13px;">全部课程 →</button>
+        </div>
+        <div class="homework-row" id="wbHomeworkRow"></div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; margin: 18px 0 12px; gap:10px; flex-wrap:wrap;">
+        <h2 class="section-title" style="margin:0;">✨ 今日成长打卡</h2>
+        <span style="font-size:13px; color:var(--text-sub);">日常项目完成后直接打卡；下棋两项达标后自动发勋章！</span>
+      </div>
+      <div class="checkin-grid" id="wbCheckinGrid"></div>
+
+      <div class="card" style="margin-top:20px;">
+        <h3 style="margin:0 0 12px; font-size:17px;">🎉 本周刚获得的勋章记录</h3>
+        <div id="wbRecentRecords"></div>
+      </div>
+
+      <div style="margin-top:24px; text-align:right;">
+        <a href="/parent" style="font-size:13px; color:#9c8f7d; text-decoration:none;">家长管理入口 →</a>
+      </div>
+    </section>
+
+    <!-- ==================== 模块二：国际象棋练习模块 ==================== -->
+    <section id="mod-chess" class="hidden">
+      <!-- 下棋两项打卡实时进度提示条 -->
+      <div class="chess-checkin-strip" id="chessCheckinStrip"></div>
+
+      <!-- 象棋内部子导航 -->
+      <div class="sub-tabs" id="chessSubNav">
+        <button type="button" class="sub-tab active" data-chess-view="overview">📚 练习课程</button>
+        <button type="button" class="sub-tab" data-chess-view="drill">👑 棋子将杀</button>
+        <button type="button" class="sub-tab" data-chess-view="puzzle">🧩 专项刷题</button>
+        <button type="button" class="sub-tab" data-chess-view="play">🤖 人机对弈</button>
+        <button type="button" class="sub-tab" data-chess-view="mistakes">
+          📕 错题本 <span class="badge-count hidden" id="subMistakeBadge">0</span>
+        </button>
+      </div>
+
+      <!-- 象棋子视图 1：今日计划 + Lichess 同款章节课程目录 -->
+      <div id="chess-view-overview">
+        <h2 class="section-title">🌟 今日象棋小计划</h2>
+        <div class="plan-grid" id="chessPlanGrid"></div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin:20px 0 12px; gap:10px; flex-wrap:wrap;">
+          <h2 class="section-title" style="margin:0;">📚 国际象棋练习课程（全中文 + 无限刷题）</h2>
+          <button type="button" class="btn btn-primary" id="quickPlayBtn">去人机对弈</button>
+        </div>
+        <div id="chessCourseDirectory"></div>
+      </div>
+
+      <!-- 象棋子视图 1B：棋子将杀 I / II 残局实战闯关 -->
+      <div id="chess-view-drill" class="hidden">
+        <div class="workspace-grid">
+          <div class="board-column">
+            <div class="board-frame">
+              <div id="drillBoardHost"></div>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="card">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+                <div class="turn-pill">
+                  <span class="turn-dot w" id="drillTurnDot"></span>
+                  <span id="drillStageTitle">双车杀王</span>
+                </div>
+                <span class="plan-status-tag" id="drillRoundsBadge">第 0 回合</span>
+              </div>
+
+              <div class="feedback-banner info" id="drillFeedback">
+                用白棋把黑王逼到边线并直接将死它即可过关！
+              </div>
+
+              <div id="drillTipBox" style="margin-top:12px; padding:11px 13px; background:var(--bg-soft); border-radius:12px; font-size:14px; color:var(--text-sub);">
+                💡 杀王小口诀：两辆车轮流把黑王一行一行往上逼！
+              </div>
+
+              <div class="control-row" style="margin-top:14px;">
+                <button type="button" class="btn btn-amber" id="drillHintBtn" style="flex:1;">💡 提示一步</button>
+                <button type="button" class="btn btn-soft" id="drillUndoBtn" style="flex:1;">↩️ 悔棋</button>
+              </div>
+
+              <div class="control-row" style="margin-top:10px;">
+                <button type="button" class="btn btn-primary btn-block hidden" id="drillNextStageBtn">下一关 ➡️</button>
+                <button type="button" class="btn btn-soft" id="drillShuffleBtn" style="flex:1;">🎲 换个错位摆局</button>
+                <button type="button" class="btn btn-soft" id="drillRestartBtn" style="flex:1;">🔄 重玩本局</button>
+              </div>
+
+              <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--text-sub); background:var(--bg-soft); padding:8px 12px; border-radius:10px;">
+                <span>开局摆法模式</span>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-weight:800; color:var(--brand); cursor:pointer;">
+                  <input type="checkbox" id="drillRandomToggle" checked /> 每盘随机错位摆局
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px;">
+                <div style="font-size:16px; font-weight:800;" id="drillCourseName">👑 棋子将杀 I</div>
+                <select class="select" id="drillCourseSelect" style="width:auto; padding:6px 10px; font-size:13px;"></select>
+              </div>
+              <div class="drill-stage-list" id="drillStageList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 象棋子视图 2：专项刷题 -->
+      <div id="chess-view-puzzle" class="hidden">
+        <div class="workspace-grid">
+          <div class="board-column">
+            <div class="board-frame">
+              <div id="puzzleBoardHost"></div>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="card">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+                <div class="turn-pill">
+                  <span class="turn-dot w" id="puzzleTurnDot"></span>
+                  <span id="puzzleTurnLabel">准备出题...</span>
+                </div>
+                <span class="plan-status-tag" id="puzzleRatingBadge">难度 --</span>
+              </div>
+
+              <div class="feedback-banner info" id="puzzleFeedback">请选择技巧马上开始！</div>
+
+              <div id="puzzleTipBox" style="margin-top:12px; padding:11px 13px; background:var(--bg-soft); border-radius:12px; font-size:14px; color:var(--text-sub);">
+                💡 小口诀：仔细观察对方没保护的棋子和国王！
+              </div>
+
+              <div class="control-row" style="margin-top:14px;">
+                <button type="button" class="btn btn-amber" id="puzzleHintBtn" style="flex:1;">💡 提示一下</button>
+                <button type="button" class="btn btn-soft" id="puzzleReplayIntroBtn">🔄 重看上步</button>
+              </div>
+
+              <div class="control-row" style="margin-top:10px;">
+                <button type="button" class="btn btn-primary btn-lg btn-block hidden" id="puzzleNextBtn">下一题 ➡️</button>
+                <button type="button" class="btn btn-soft btn-block" id="puzzleSkipBtn">换一道题</button>
+              </div>
+              <div id="puzzleQueueHint" style="font-size:12px; color:var(--text-sub); margin-top:8px; text-align:right;">
+                本地已预缓存：0 题
+              </div>
+            </div>
+
+            <div class="card hidden" id="patternSubCard" style="background:#faf6ff; border-color:#d8c4f4;">
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; gap:8px;">
+                <div style="font-size:16px; font-weight:900; color:#5b319c;" id="patternSubCardTitle">🏹 将杀模式 I · 切换套路</div>
+                <button type="button" class="btn btn-soft" id="backToCourseDirBtn" style="padding:5px 10px; font-size:12px;">回目录</button>
+              </div>
+              <div class="pattern-sub-pills" id="patternSubPills"></div>
+            </div>
+
+            <div class="card" id="puzzleFilterCard">
+              <div style="font-size:16px; font-weight:800; margin-bottom:10px;">🎛️ 切换练习技巧与难度</div>
+              <div class="control-row">
+                <div class="form-field">
+                  <label for="puzzleThemeSelect">练习技巧</label>
+                  <select class="select" id="puzzleThemeSelect"></select>
+                </div>
+                <div class="form-field">
+                  <label for="puzzleDiffSelect">题目难度</label>
+                  <select class="select" id="puzzleDiffSelect"></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card hidden" id="mistakeModeBanner" style="background:#fff7f5; border-color:#f2c7be;">
+              <div style="font-size:16px; font-weight:800; color:var(--coral); margin-bottom:6px;">🔥 错题消灭模式</div>
+              <div id="mistakeModeDesc" style="font-size:14px; color:var(--text-sub); margin-bottom:10px;">
+                同一道错题连续答对 2 次即彻底消灭！
+              </div>
+              <button type="button" class="btn btn-soft btn-block" id="exitMistakeModeBtn">返回普通专项刷题</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 象棋子视图 3：人机对弈 -->
+      <div id="chess-view-play" class="hidden">
+        <div class="workspace-grid">
+          <div class="board-column">
+            <div class="board-frame">
+              <div id="playBoardHost"></div>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div class="card">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px;">
+                <div class="turn-pill">
+                  <span class="turn-dot w" id="playTurnDot"></span>
+                  <span id="playTurnLabel">轮到你走白棋</span>
+                </div>
+                <span class="plan-status-tag" id="playMovesCountBadge">第 0 回合</span>
+              </div>
+
+              <div class="feedback-banner" id="playFeedback">选好模式和电脑等级，点棋子就能直接开下！</div>
+
+              <div class="control-row" style="margin-top:14px;">
+                <button type="button" class="btn btn-amber" id="playHintBtn" style="flex:1;">💡 帮我想一步</button>
+                <button type="button" class="btn btn-soft" id="playUndoBtn" style="flex:1;">↩️ 悔棋一步</button>
+              </div>
+
+              <div class="control-row" style="margin-top:10px;">
+                <button type="button" class="btn btn-primary" id="playRestartBtn" style="flex:1;">🔄 重新开局</button>
+                <button type="button" class="btn btn-soft" id="playFlipBtn">↕️ 翻转棋盘</button>
+              </div>
+
+              <div style="margin-top:12px;">
+                <div style="font-size:13px; font-weight:700; color:var(--text-sub); margin-bottom:6px;">走棋记录</div>
+                <div class="move-log" id="playMoveLog">还没有走棋哦</div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="font-size:16px; font-weight:800; margin-bottom:10px;">🎮 选择玩法与电脑等级</div>
+              <div class="mode-card-list" id="playModeCards"></div>
+
+              <div class="control-row" style="margin-top:12px;">
+                <div class="form-field">
+                  <label for="playAiLevelSelect">电脑伙伴等级</label>
+                  <select class="select" id="playAiLevelSelect"></select>
+                </div>
+                <div class="form-field">
+                  <label for="playColorSelect">我方棋子颜色</label>
+                  <select class="select" id="playColorSelect">
+                    <option value="w">我执白棋（先走）</option>
+                    <option value="b">我执黑棋（后走）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 象棋子视图 4：错题本 -->
+      <div id="chess-view-mistakes" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+            <div>
+              <h2 class="section-title" style="margin-bottom:6px;">📕 我的象棋错题本</h2>
+              <p style="margin:0; color:var(--text-sub); font-size:15px;" id="mistakesSummaryText">
+                把做错过的题连续做对 2 次即可彻底消灭！
+              </p>
+            </div>
+            <button type="button" class="btn btn-primary btn-lg" id="startMistakesBtn">🔥 开始消灭错题</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 12px; font-size:17px;">待消灭的题目列表</h3>
+          <div id="mistakesListContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 模块三：我的零花钱与历史周报 ==================== -->
+    <section id="mod-wallet" class="hidden">
+      <div class="workbench-hero" style="background:linear-gradient(135deg, #d98218 0%, #f1aa2c 100%);">
+        <div class="hero-top-row">
+          <div>
+            <h1 class="hero-greeting" id="walletBigBalance">💰 零花钱余额：0 元</h1>
+            <p class="hero-week-tag">每收集 1 枚勋章累计 +1 元，每周大满贯额外奖励 +2 元！余额永久累计不清零。</p>
+          </div>
+          <button type="button" class="btn btn-soft" id="walletBackHomeBtn">去打卡攒零花钱 →</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <h2 class="section-title">🏆 历史每周勋章战绩</h2>
+        <div id="walletWeeklyHistory"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">📒 零花钱收支明细</h2>
+        <div id="walletLedgerList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 防手滑直接打卡确认弹窗 ==================== -->
+  <div class="modal-backdrop hidden" id="confirmCheckinModal">
+    <div class="modal-box">
+      <div style="font-size:56px; margin-bottom:6px;" id="confirmCheckinIcon">🧹</div>
+      <h2 class="modal-title" id="confirmCheckinTitle">确认完成做家务啦？</h2>
+      <p class="modal-desc" id="confirmCheckinDesc">打卡成功后将立即获得【勤劳小能手】勋章，零花钱 +1 元！</p>
+      <div class="control-row">
+        <button type="button" class="btn btn-soft" id="cancelCheckinBtn" style="flex:1;">还没呢</button>
+        <button type="button" class="btn btn-primary btn-lg" id="doCheckinBtn" style="flex:2;">✨ 完成啦，领勋章！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 勋章获得 / 本周大满贯炫丽庆典弹窗 ==================== -->
+  <div class="modal-backdrop hidden" id="awardModal">
+    <div class="modal-box" id="awardModalBox">
+      <div class="badge-award-stage">
+        <div class="badge-award-halo"></div>
+        <div class="badge-award-disc" id="awardDiscIcon">🏅</div>
+      </div>
+      <div class="money-pop-pill" id="awardMoneyPill">💰 零花钱 +1 元</div>
+      <h2 class="modal-title" id="awardTitle">打卡成功！</h2>
+      <p class="modal-desc" id="awardDesc">你获得了闪亮的勋章！</p>
+      <button type="button" class="btn btn-primary btn-lg btn-block" id="awardCloseBtn">开心收下！</button>
+    </div>
+  </div>
+
+  <!-- ==================== 护眼时间到达弹窗 ==================== -->
+  <div class="modal-backdrop hidden" id="restModal">
+    <div class="modal-box">
+      <div style="font-size:52px; margin-bottom:8px;">👀🌿</div>
+      <h2 class="modal-title">今天练棋时间够啦！</h2>
+      <p class="modal-desc" id="restModalDesc">已经认真练习满时间啦，让小眼睛看看远处休息一下吧！</p>
+      <div style="background:var(--bg-soft); border-radius:14px; padding:14px; text-align:left; margin-bottom:14px;">
+        <div style="font-size:13px; font-weight:700; color:var(--text-sub); margin-bottom:8px;">家长临时延长今天练棋时间：</div>
+        <div class="control-row">
+          <input type="password" inputmode="numeric" class="input" id="extendPwdInput" placeholder="输入家长密码" style="flex:1;" />
+          <select class="select" id="extendMinsSelect" style="width:110px; flex:none;">
+            <option value="5">+5分钟</option>
+            <option value="10" selected>+10分钟</option>
+            <option value="15">+15分钟</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="confirmExtendBtn" style="margin-top:10px;">家长确认延时</button>
+        <div id="extendErrorText" style="color:var(--coral); font-size:13px; margin-top:6px;"></div>
+      </div>
+      <button type="button" class="btn btn-soft btn-block" id="restGoHomeBtn">好的，回成长工作台休息</button>
+    </div>
+  </div>
+
+  <div class="confetti-layer hidden" id="confettiLayer"></div>
+  <div class="toast hidden" id="toastBox"></div>
+
+  <script type="module" src="/js/child-app.js"></script>
+</body>
+</html>

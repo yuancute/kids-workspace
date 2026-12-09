@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2E6F4E" />
+  <title>家长管理端 · 小小成长工作台</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body>
+  <div class="parent-wrap">
+    <!-- 登录卡片 -->
+    <section id="loginSection" class="card" style="max-width:410px; margin:60px auto; text-align:center;">
+      <img src="/icon.svg" alt="图标" style="width:66px; height:66px; border-radius:16px; margin-bottom:10px;" />
+      <h1 style="margin:0 0 6px; font-size:22px;">家长管理中心</h1>
+      <p style="margin:0 0 18px; font-size:14px; color:var(--text-sub);">
+        随时查看本周勋章、核销零花钱、撤销/补卡、调整下棋计划与复盘棋局
+      </p>
+      <form id="loginForm" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="password" inputmode="numeric" class="input" id="loginPwdInput" placeholder="请输入家长密码（初始默认 1234）" required />
+        <button type="submit" class="btn btn-primary btn-lg btn-block">安全登录</button>
+      </form>
+      <div id="loginError" style="color:var(--coral); font-size:13px; margin-top:10px;"></div>
+      <div style="margin-top:18px;">
+        <a href="/" style="font-size:14px; color:var(--brand); text-decoration:none; font-weight:700;">← 返回孩子工作台</a>
+      </div>
+    </section>
+
+    <!-- 管理主界面 -->
+    <section id="dashboardSection" class="hidden">
+      <div class="parent-header">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <img src="/icon.svg" alt="图标" style="width:42px; height:42px; border-radius:12px;" />
+          <div>
+            <div style="font-size:19px; font-weight:900; color:var(--brand);">家长管理中心</div>
+            <div style="font-size:12px; color:var(--text-sub);" id="parentSubtitle">实时同步 NAS 数据</div>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <a href="/" class="btn btn-soft" style="text-decoration:none; padding:8px 12px; font-size:13px;">孩子端</a>
+          <button type="button" class="btn btn-danger-soft" id="logoutBtn" style="padding:8px 12px; font-size:13px;">退出</button>
+        </div>
+      </div>
+
+      <div class="parent-tabs" id="parentTabs">
+        <button type="button" class="parent-tab active" data-tab="overview">📊 成长总览</button>
+        <button type="button" class="parent-tab" data-tab="checkins">🏅 打卡规则</button>
+        <button type="button" class="parent-tab" data-tab="wallet">💰 零花钱</button>
+        <button type="button" class="parent-tab" data-tab="chess">♟️ 象棋复盘</button>
+        <button type="button" class="parent-tab" data-tab="library">📚 题库管理</button>
+      </div>
+
+      <!-- ==================== 标签 1：成长总览 ==================== -->
+      <div id="tab-overview">
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+            <h2 class="section-title" style="margin:0; font-size:17px;">🏅 最近 14 天每日获得勋章数</h2>
+            <button type="button" class="btn btn-soft" id="refreshDashBtn" style="padding:6px 12px; font-size:13px;">刷新</button>
+          </div>
+          <div class="bar-chart" id="badgeTrendChart"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">⏱️ 最近 14 天每日练棋时长（分钟）</h2>
+          <div class="bar-chart" id="chessTrendChart"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="font-size:17px;">🎯 国际象棋各技巧掌握度</h2>
+          <div id="masteryList"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 标签 2：打卡规则、补卡与撤销 ==================== -->
+      <div id="tab-checkins" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h2 class="section-title" style="margin:0; font-size:17px;">🏆 大满贯与下棋自动打卡门槛</h2>
+            <button type="button" class="btn btn-soft" id="testVoiceBtn" style="padding:6px 12px; font-size:13px;">🗣️ 试听语音效果</button>
+          </div>
+          <div class="control-row">
+            <div class="form-field">
+              <label for="grandSlamYuanInput">本周大满贯额外奖励（元）</label>
+              <input type="number" step="0.5" min="0" max="100" class="input" id="grandSlamYuanInput" />
+            </div>
+            <div class="form-field">
+              <label for="chessPuzzleThresholdInput">下棋·习题自动打卡（每答对几题）</label>
+              <input type="number" min="1" max="50" class="input" id="chessPuzzleThresholdInput" />
+            </div>
+            <div class="form-field">
+              <label for="chessGameMinRoundsInput">下棋·对弈自动打卡（最少几回合）</label>
+              <input type="number" min="1" max="50" class="input" id="chessGameMinRoundsInput" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="saveGlobalRulesBtn" style="margin-top:12px;">
+            💾 保存大满贯与下棋打卡规则
+          </button>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">🏅 8 大打卡项配置（每周目标次数决定大满贯条件）</h2>
+          <div id="checkinItemsEditor"></div>
+          <button type="button" class="btn btn-primary btn-block" id="saveCheckinItemsBtn" style="margin-top:10px;">
+            💾 保存打卡项目配置
+          </button>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">➕ 家长快捷补卡</h2>
+          <div class="control-row">
+            <div class="form-field">
+              <label for="makeupItemSelect">补卡项目</label>
+              <select class="select" id="makeupItemSelect"></select>
+            </div>
+            <div class="form-field">
+              <label for="makeupDateInput">补卡日期</label>
+              <input type="date" class="input" id="makeupDateInput" />
+            </div>
+            <div class="form-field">
+              <label for="makeupNoteInput">备注（可选）</label>
+              <input type="text" class="input" id="makeupNoteInput" placeholder="例如：昨晚跳了半小时舞" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-amber btn-block" id="doMakeupBtn" style="margin-top:10px;">
+            ✨ 确认补卡并颁发勋章
+          </button>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="font-size:17px;">📜 近期打卡流水（误点可一键撤销）</h2>
+          <div id="recentCheckinsList"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 标签 3：零花钱账本与兑换核销 ==================== -->
+      <div id="tab-wallet" class="hidden">
+        <div class="card" style="margin-bottom:16px; background:var(--gold-bg); border-color:#f2d28a;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:14px; font-weight:700; color:#8c5206;">当前累计可用零花钱余额</div>
+              <div style="font-size:32px; font-weight:900; color:#9b5b08;" id="parentWalletBalance">0 元</div>
+            </div>
+            <div style="font-size:13px; color:#8c5206;" id="parentWeekEarned">本周新赚：+0 元</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">🎁 兑换核销 / 特别表扬奖励</h2>
+          <div class="control-row">
+            <div class="form-field">
+              <label for="walletActionType">操作类型</label>
+              <select class="select" id="walletActionType">
+                <option value="redeem">兑换核销（扣除余额，如买玩具/给现金）</option>
+                <option value="bonus">额外表扬奖励（增加余额）</option>
+              </select>
+            </div>
+            <div class="form-field" style="max-width:140px;">
+              <label for="walletAmountInput">金额（元）</label>
+              <input type="number" step="0.5" min="0.5" class="input" id="walletAmountInput" placeholder="如 10" />
+            </div>
+            <div class="form-field">
+              <label for="walletTitleInput">说明备注</label>
+              <input type="text" class="input" id="walletTitleInput" placeholder="例如：兑换彩铅套装" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="submitWalletActionBtn" style="margin-top:12px;">
+            确认记账
+          </button>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">📅 历史每周勋章归档</h2>
+          <div id="parentWeeklyHistory"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="font-size:17px;">📒 完整零花钱收支明细</h2>
+          <div id="parentWalletLedger"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 标签 4：象棋计划、护眼与对局复盘 ==================== -->
+      <div id="tab-chess" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">⚙️ 孩子昵称、护眼时长与密码设置</h2>
+          <div class="control-row">
+            <div class="form-field">
+              <label for="childNameInput">孩子昵称</label>
+              <input type="text" class="input" id="childNameInput" maxlength="16" />
+            </div>
+            <div class="form-field">
+              <label for="dailyMinutesInput">每日练棋护眼上限（分钟）</label>
+              <input type="number" class="input" id="dailyMinutesInput" min="5" max="180" />
+            </div>
+          </div>
+
+          <div class="control-row" style="margin-top:12px;">
+            <div class="form-field">
+              <label for="newPwdInput">修改家长登录密码（留空不改）</label>
+              <input type="password" class="input" id="newPwdInput" placeholder="至少 4 位" />
+            </div>
+            <div class="form-field" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-amber" id="addExtra10Btn">⏱️ 今日练棋临时延时 +10 分钟</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+            <h2 class="section-title" style="margin:0; font-size:17px;">📋 本周象棋课作业（自动置顶在孩子首页）</h2>
+            <button type="button" class="btn btn-soft" id="addPlanItemBtn">+ 添加任务</button>
+          </div>
+          <div id="planEditorList"></div>
+          <button type="button" class="btn btn-primary btn-lg btn-block" id="saveChessSettingsBtn" style="margin-top:12px;">
+            💾 保存昵称、护眼与象棋计划
+          </button>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="font-size:17px;">♟️ 最近 20 盘人机对局复盘</h2>
+          <div id="recentGamesList"></div>
+        </div>
+      </div>
+
+      <!-- ==================== 标签 5：象棋题库扩展管理 ==================== -->
+      <div id="tab-library" class="hidden">
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">📚 当前 NAS 象棋题库概览</h2>
+          <div class="kpi-grid" id="libraryKpiGrid"></div>
+          <div class="feedback-banner info" id="importStatusBanner">尚未执行导入任务</div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2 class="section-title" style="font-size:17px;">🌐 方式一：在线一键直连扩充官方真题</h2>
+          <p style="margin:0 0 12px; font-size:13px; color:var(--text-sub);">
+            无需代理也可直接流式连接 Lichess 官方开源题库，按难度与好评度校验并去重入库。
+          </p>
+          <div class="control-row">
+            <div class="form-field">
+              <label for="impMaxCount">本次新增题量</label>
+              <input type="number" class="input" id="impMaxCount" value="2000" min="100" max="30000" />
+            </div>
+            <div class="form-field">
+              <label for="impMinRating">最低难度分</label>
+              <input type="number" class="input" id="impMinRating" value="400" min="300" max="2500" />
+            </div>
+            <div class="form-field">
+              <label for="impMaxRating">最高难度分</label>
+              <input type="number" class="input" id="impMaxRating" value="1500" min="400" max="2800" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="startOnlineImportBtn" style="margin-top:12px;">
+            🚀 开始在线流式扩充题库
+          </button>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+            <h2 class="section-title" style="margin:0; font-size:17px;">📁 方式二：从 NAS 导入目录离线导入</h2>
+            <button type="button" class="btn btn-soft" id="refreshImportFilesBtn" style="padding:6px 12px; font-size:13px;">扫描目录</button>
+          </div>
+          <div id="importFilesList"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title" style="font-size:17px;">📤 方式三：上传小型表格文件入库</h2>
+          <input type="file" id="csvUploadInput" accept=".csv,text/csv" style="margin-bottom:10px; width:100%;" />
+          <button type="button" class="btn btn-soft btn-block" id="uploadCsvBtn">上传并校验入库</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 手机棋局复盘弹窗 -->
+  <div class="modal-backdrop hidden" id="replayModal">
+    <div class="modal-box" style="max-width:480px; text-align:left;">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+        <div style="font-size:17px; font-weight:900;" id="replayModalTitle">对局复盘</div>
+        <button type="button" class="btn btn-soft" id="closeReplayBtn" style="padding:6px 12px;">关闭</button>
+      </div>
+      <div class="board-frame" style="max-width:100%; margin:0 auto 12px;">
+        <div id="replayBoardHost"></div>
+      </div>
+      <div style="text-align:center; font-size:14px; font-weight:700; color:var(--brand); margin-bottom:10px;" id="replayStepText">
+        第 0 / 0 步
+      </div>
+      <div class="control-row" style="justify-content:center;">
+        <button type="button" class="btn btn-soft" id="replayFirstBtn">⏮️ 开局</button>
+        <button type="button" class="btn btn-soft" id="replayPrevBtn">◀️ 上步</button>
+        <button type="button" class="btn btn-primary" id="replayNextBtn">下步 ▶️</button>
+        <button type="button" class="btn btn-soft" id="replayLastBtn">终局 ⏭️</button>
+        <button type="button" class="btn btn-soft" id="replayFlipBtn">↕️ 翻转</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toastBox"></div>
+
+  <script type="module" src="/js/parent-app.js"></script>
+</body>
+</html>

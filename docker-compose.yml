@@ -1,0 +1,22 @@
+services:
+  kids-workspace:
+    image: ${KIDS_WORKSPACE_IMAGE:-kids-workspace:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kids-workspace
+    restart: unless-stopped
+    ports:
+      - "${KIDS_WORKSPACE_PORT:-8780}:8780"
+    environment:
+      TZ: Asia/Shanghai
+      KIDS_WORKSPACE_PORT: "8780"
+      KIDS_WORKSPACE_DATA_DIR: "/data"
+      # 首次启动时的家长端默认密码（登录后可在手机端随时修改）
+      KIDS_WORKSPACE_PARENT_PASSWORD: "${KIDS_WORKSPACE_PARENT_PASSWORD:-1234}"
+      # 可选代理：默认留空直连即可拉取官方题库，仅在晚高峰偶发丢包时按需填写
+      HTTP_PROXY: "${KIDS_WORKSPACE_PROXY:-}"
+      HTTPS_PROXY: "${KIDS_WORKSPACE_PROXY:-}"
+      NO_PROXY: "127.0.0.1,localhost,192.168.0.0/16,10.0.0.0/8,100.64.0.0/10"
+    volumes:
+      - "${KIDS_WORKSPACE_DATA_HOST_DIR:-./data}:/data"
