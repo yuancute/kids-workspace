@@ -372,7 +372,7 @@ function syncStarterPuzzles(db) {
     db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run('starter_seed_sig', seedSig);
     db.exec('COMMIT');
     if (added > 0) {
-      console.log(`已自动同步内置精选真题库：更新/新增 ${added} 道（当前共覆盖 28 个独立课程专题）！`);
+      console.log(`已自动同步内置精选真题库：更新/新增 ${added} 道（当前共覆盖 39 个独立课程专题）！`);
     }
   } catch (err) {
     db.exec('ROLLBACK');

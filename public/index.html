@@ -44,80 +44,69 @@
   </header>
 
   <main class="main-container">
-    <!-- ==================== 模块一：工作台首页（当周勋章墙 + 8项打卡） ==================== -->
+    <!-- ==================== 模块一：工作台首页（勋章与打卡合一，MatePad 11 横屏一屏全览） ==================== -->
     <section id="mod-workbench">
-      <div class="workbench-hero">
-        <div class="hero-top-row">
-          <div>
-            <h1 class="hero-greeting" id="wbGreeting">宝贝，今天也来收集闪亮勋章吧！</h1>
-            <p class="hero-week-tag" id="wbWeekTag">本周周期：--（每周一自动开启新一轮勋章挑战，零花钱永久累计）</p>
-          </div>
-
-          <div class="wallet-pill-group">
-            <div class="wallet-box gold-box">
-              <div class="wallet-num" id="wbBalanceNum">0 元</div>
-              <div class="wallet-label">💰 累计零花钱余额</div>
-            </div>
-            <div class="wallet-box">
-              <div class="wallet-num" id="wbWeekBadgesNum">0 枚</div>
-              <div class="wallet-label" id="wbWeekEarnedLabel">🏅 本周已赚 0 元</div>
-            </div>
-          </div>
+      <div class="workbench-hero workbench-hero-compact">
+        <div class="hero-compact-left">
+          <div class="hero-greeting-sm" id="wbGreeting">宝贝，今天也来集勋章吧！</div>
+          <div class="hero-week-tag-sm" id="wbWeekTag">本周：--（周一勋章清零，零花钱永久累计）</div>
         </div>
 
-        <!-- 当周勋章展示柜 -->
-        <div class="medal-cabinet">
-          <div class="medal-cabinet-head">
-            <div style="font-size:15px; font-weight:900;">🏅 本周勋章展柜（每枚 +1 元，下周一自动清零开启新挑战）</div>
-            <div class="grand-slam-pill" id="wbGrandSlamPill">🏆 本周大满贯进度：0 / 8（全亮再奖 +2 元）</div>
+        <div class="grand-slam-pill" id="wbGrandSlamPill">🏆 大满贯 0 / 8（全亮奖 +2元）</div>
+
+        <div class="hero-compact-stats">
+          <div class="wallet-mini-pill gold">
+            <span>💰 余额</span>
+            <strong id="wbBalanceNum">0 元</strong>
           </div>
-          <div class="medal-shelf" id="wbMedalShelf"></div>
+          <div class="wallet-mini-pill">
+            <span>🏅 本周</span>
+            <strong id="wbWeekBadgesNum">0 枚</strong>
+            <span class="mini-earned" id="wbWeekEarnedLabel">+0元</span>
+          </div>
         </div>
       </div>
 
-      <!-- 置顶：本周象棋课作业快捷入口 -->
+      <!-- 勋章 + 打卡一体化 4×2 大卡片墙 -->
+      <div class="medal-checkin-grid" id="wbCheckinGrid"></div>
+
+      <!-- 紧凑本周象棋课作业条（首屏完整可见，一点直达） -->
       <div class="homework-strip hidden" id="wbHomeworkStrip">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <div style="font-size:17px; font-weight:900; color:#5b319c;">📝 本周象棋课作业（点一下直接开练）</div>
-          <button type="button" class="btn btn-soft" id="wbGoAllChessBtn" style="padding:6px 12px; font-size:13px;">全部课程 →</button>
+        <div class="homework-head">
+          <span class="homework-title">📝 本周象棋作业</span>
+          <button type="button" class="btn btn-soft" id="wbGoAllChessBtn" style="padding:5px 11px; font-size:12px;">全部课程 →</button>
         </div>
         <div class="homework-row" id="wbHomeworkRow"></div>
       </div>
 
-      <div style="display:flex; align-items:center; justify-content:space-between; margin: 18px 0 12px; gap:10px; flex-wrap:wrap;">
-        <h2 class="section-title" style="margin:0;">✨ 今日成长打卡</h2>
-        <span style="font-size:13px; color:var(--text-sub);">日常项目完成后直接打卡；下棋两项达标后自动发勋章！</span>
-      </div>
-      <div class="checkin-grid" id="wbCheckinGrid"></div>
-
-      <div class="card" style="margin-top:20px;">
-        <h3 style="margin:0 0 12px; font-size:17px;">🎉 本周刚获得的勋章记录</h3>
+      <div class="card" style="margin-top:16px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+          <h3 style="margin:0; font-size:16px;">🎉 本周已获得勋章明细</h3>
+          <a href="/parent" style="font-size:13px; color:#8c7d6b; text-decoration:none; font-weight:700;">家长管理入口 →</a>
+        </div>
         <div id="wbRecentRecords"></div>
-      </div>
-
-      <div style="margin-top:24px; text-align:right;">
-        <a href="/parent" style="font-size:13px; color:#9c8f7d; text-decoration:none;">家长管理入口 →</a>
       </div>
     </section>
 
     <!-- ==================== 模块二：国际象棋练习模块 ==================== -->
     <section id="mod-chess" class="hidden">
-      <!-- 下棋两项打卡实时进度提示条 -->
-      <div class="chess-checkin-strip" id="chessCheckinStrip"></div>
-
-      <!-- 象棋内部子导航 -->
+      <!-- 象棋内部子导航 + 右侧迷你自动打卡进度胶囊（为横屏棋盘省出最大垂直高度） -->
       <div class="sub-tabs" id="chessSubNav">
-        <button type="button" class="sub-tab active" data-chess-view="overview">📚 练习课程</button>
-        <button type="button" class="sub-tab" data-chess-view="drill">👑 棋子将杀</button>
-        <button type="button" class="sub-tab" data-chess-view="puzzle">🧩 专项刷题</button>
-        <button type="button" class="sub-tab" data-chess-view="play">🤖 人机对弈</button>
-        <button type="button" class="sub-tab" data-chess-view="mistakes">
-          📕 错题本 <span class="badge-count hidden" id="subMistakeBadge">0</span>
-        </button>
+        <div class="sub-tabs-left">
+          <button type="button" class="sub-tab active" data-chess-view="overview">📚 练习课程</button>
+          <button type="button" class="sub-tab" data-chess-view="drill">👑 棋子将杀</button>
+          <button type="button" class="sub-tab" data-chess-view="puzzle">🧩 专项刷题</button>
+          <button type="button" class="sub-tab" data-chess-view="play">🤖 人机对弈</button>
+          <button type="button" class="sub-tab" data-chess-view="mistakes">
+            📕 错题本 <span class="badge-count hidden" id="subMistakeBadge">0</span>
+          </button>
+        </div>
+        <div class="sub-tabs-badges" id="chessCheckinMiniStrip"></div>
       </div>
 
       <!-- 象棋子视图 1：今日计划 + Lichess 同款章节课程目录 -->
       <div id="chess-view-overview">
+        <div class="chess-checkin-strip" id="chessCheckinStrip"></div>
         <h2 class="section-title">🌟 今日象棋小计划</h2>
         <div class="plan-grid" id="chessPlanGrid"></div>
 

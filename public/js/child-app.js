@@ -269,76 +269,70 @@ function renderWorkbenchHome() {
   const wb = state.workspace;
   if (!wb) return;
 
-  document.getElementById('wbGreeting').textContent = `${wb.childName}，今天也要开开心心集勋章哦！`;
+  document.getElementById('wbGreeting').textContent = `${wb.childName}，来点亮本周闪亮勋章吧！`;
   document.getElementById('wbWeekTag').textContent =
-    `本周周期：${wb.week.weekRangeText}（每周一 0 点勋章清零，零花钱余额永久累计）`;
+    `本周：${wb.week.weekRangeText}（下周一勋章清零，零花钱余额永久累计）`;
   document.getElementById('wbBalanceNum').textContent = `${formatYuan(wb.balanceCents)} 元`;
   document.getElementById('wbWeekBadgesNum').textContent = `${wb.weekTotalBadges} 枚`;
-  document.getElementById('wbWeekEarnedLabel').textContent = `🏅 本周已赚 +${formatYuan(wb.weekEarnedCents)} 元`;
+  document.getElementById('wbWeekEarnedLabel').textContent = `+${formatYuan(wb.weekEarnedCents)}元`;
 
   const gs = wb.grandSlam;
   const slamPill = document.getElementById('wbGrandSlamPill');
   if (gs.achieved) {
     slamPill.className = 'grand-slam-pill achieved';
-    slamPill.textContent = `🏆 本周大满贯已达成！额外奖励 +${formatYuan(gs.rewardCents)} 元`;
+    slamPill.textContent = `🏆 本周大满贯达成！额外 +${formatYuan(gs.rewardCents)}元`;
   } else {
     slamPill.className = 'grand-slam-pill';
-    slamPill.textContent = `🏆 本周大满贯进度：${gs.metCount} / ${gs.totalCount}（全亮再奖 +${formatYuan(gs.rewardCents)} 元）`;
+    slamPill.textContent = `🏆 本周大满贯 ${gs.metCount}/${gs.totalCount}（全亮奖 +${formatYuan(gs.rewardCents)}元）`;
   }
 
-  // 当周勋章展示柜
-  document.getElementById('wbMedalShelf').innerHTML = wb.items.map((it) => `
-    <div class="medal-slot ${it.metWeeklyTarget ? 'lit' : ''}">
-      <div class="medal-circle">${it.icon}</div>
-      <div class="medal-name">${escapeHtml(it.name)}</div>
-      <div class="medal-count-tag">
-        ${it.weekCount > 0 ? `×${it.weekCount} 枚` : `目标 ${it.weeklyTarget} 枚`}
-      </div>
-    </div>
-  `).join('');
-
-  // 置顶：本周象棋课作业快捷入口（直接同步家长配置的象棋每日任务）
-  renderHomeChessHomeworkStrip();
-
-  // 8 大打卡项目卡片
+  // 勋章展示 + 打卡一体化 4×2 卡片墙（MatePad 11 横屏一屏全览，免上下翻找）
   const grid = document.getElementById('wbCheckinGrid');
   grid.innerHTML = wb.items.map((it) => {
     const isChess = it.mode !== 'direct';
-    const rewardText = `+${formatYuan(it.rewardCents)} 元`;
+    const rewardText = `+${formatYuan(it.rewardCents)}元`;
+    const litClass = it.metWeeklyTarget ? 'medal-lit' : '';
+    const countTag = it.weekCount > 0
+      ? (it.metWeeklyTarget ? `✓×${it.weekCount}` : `${it.weekCount}/${it.weeklyTarget}`)
+      : `0/${it.weeklyTarget}`;
+
     let btnHtml = '';
     if (it.mode === 'direct') {
-      btnHtml = `<button type="button" class="btn btn-primary wb-direct-btn" data-key="${it.key}">打卡</button>`;
+      btnHtml = `<button type="button" class="btn btn-primary wb-direct-btn" data-key="${it.key}" style="padding:8px 14px; font-size:14px;">打卡</button>`;
     } else if (it.mode === 'auto_puzzle') {
-      btnHtml = `<button type="button" class="btn btn-amber wb-go-puzzle-btn">去刷题</button>`;
+      btnHtml = `<button type="button" class="btn btn-amber wb-go-puzzle-btn" style="padding:8px 12px; font-size:14px;">去刷题</button>`;
     } else {
-      btnHtml = `<button type="button" class="btn btn-amber wb-go-play-btn">去对弈</button>`;
+      btnHtml = `<button type="button" class="btn btn-amber wb-go-play-btn" style="padding:8px 12px; font-size:14px;">去对弈</button>`;
     }
 
     return `
-      <div class="checkin-card ${it.todayCount > 0 ? 'done-today' : ''} ${isChess ? 'chess-special' : ''}">
-        <div>
-          <div class="checkin-card-top">
-            <div style="display:flex; gap:12px; align-items:center;">
-              <div class="checkin-icon-wrap" style="background:${it.color}18; border:1.5px solid ${it.color}38;">
-                ${it.icon}
-              </div>
-              <div>
-                <div class="checkin-title">${escapeHtml(it.name)}</div>
-                <div class="checkin-badge-sub">🏅 ${escapeHtml(it.badgeName)}</div>
-              </div>
-            </div>
-            <span class="checkin-reward-pill">${rewardText}</span>
+      <div class="medal-checkin-card ${litClass} ${isChess ? 'chess-special' : ''}">
+        <div class="mc-top">
+          <div class="mc-medal-wrap" title="${it.metWeeklyTarget ? '本周已点亮' : '本周待点亮'}">
+            <span class="mc-icon-glyph">${it.icon}</span>
+            <span class="mc-medal-count">${countTag}</span>
           </div>
-          <div class="checkin-desc" style="margin-top:10px;">${escapeHtml(it.ruleHint)}</div>
+          <div class="mc-info">
+            <div class="mc-title-row">
+              <div class="mc-name">${escapeHtml(it.name)}</div>
+              <span class="checkin-reward-pill">${rewardText}</span>
+            </div>
+            <div class="mc-badge-title">🏅 ${escapeHtml(it.badgeName)}</div>
+          </div>
         </div>
 
-        <div class="checkin-footer">
-          <span class="checkin-counts">${escapeHtml(it.progressText)}</span>
+        <div class="mc-rule-line">${escapeHtml(it.ruleHint)}</div>
+
+        <div class="mc-footer">
+          <span class="mc-progress-chip">${escapeHtml(it.progressText)}</span>
           ${btnHtml}
         </div>
       </div>
     `;
   }).join('');
+
+  // 本周象棋课作业快捷入口条
+  renderHomeChessHomeworkStrip();
 
   grid.querySelectorAll('.wb-direct-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -477,6 +471,16 @@ async function submitDirectCheckin() {
 
 // ==================== 模块切换 ====================
 
+// 横屏平板下棋三视图自动启用一屏锁死模式，防止孩子手指误触导致棋盘上下晃动
+function syncBoardLockedMode() {
+  const shouldLock = state.module === 'chess' && ['drill', 'puzzle', 'play'].includes(state.chessView);
+  document.documentElement.classList.toggle('board-locked-html', shouldLock);
+  document.body.classList.toggle('board-locked', shouldLock);
+  if (shouldLock) {
+    window.scrollTo(0, 0);
+  }
+}
+
 function switchModule(modName) {
   state.module = modName;
   ['workbench', 'chess', 'wallet'].forEach((m) => {
@@ -489,9 +493,12 @@ function switchModule(modName) {
   if (state.chess?.timer) renderTimerChip(state.chess.timer);
 
   if (modName === 'wallet') {
+    syncBoardLockedMode();
     loadWalletPage();
   } else if (modName === 'chess') {
     switchChessView(state.chessView);
+  } else {
+    syncBoardLockedMode();
   }
 }
 
@@ -503,6 +510,8 @@ function switchChessView(viewName) {
   document.querySelectorAll('#chessSubNav .sub-tab').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.chessView === viewName);
   });
+
+  syncBoardLockedMode();
 
   if (viewName === 'overview') {
     renderChessCourseDirectory();
@@ -589,6 +598,15 @@ function renderChessCheckinStrip() {
   const rules = wb.chessRules;
   const cur = rules.puzzleCurrentRound;
   const need = Math.max(1, rules.puzzleThreshold - cur);
+
+  // 子导航栏右侧迷你进度胶囊（不占额外垂直高度，把空间全留给大棋盘）
+  const miniEl = document.getElementById('chessCheckinMiniStrip');
+  if (miniEl) {
+    miniEl.innerHTML = `
+      <span class="mini-rule-tag">🧩 习题打卡 ${cur}/${rules.puzzleThreshold}题</span>
+      <span class="mini-rule-tag green">🤖 完赛/通关得+1元</span>
+    `;
+  }
 
   document.getElementById('chessCheckinStrip').innerHTML = `
     <div class="chess-rule-banner">
