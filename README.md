@@ -37,12 +37,12 @@
 
 ## 二、在仿飞牛 / StationOS NAS 一键安装（免源码推荐）
 
-推送代码到 GitHub 后会自动构建 `amd64 / arm64` 多架构镜像 `ghcr.io/yuancute/kids-workspace:latest`。直接在 NAS 容器编排中粘贴 `docker-compose.ghcr.yml` 即可启动：
+推送代码到 GitHub 后会自动构建 `amd64 / arm64` 多架构镜像并同步推送到 Docker Hub（`syz789654/kids-workspace:latest`）与 GHCR（`ghcr.io/yuancute/kids-workspace:latest`）。推荐直接在 NAS 容器编排中粘贴 `docker-compose.dockerhub.yml`（支持 NAS 原生检测镜像更新）：
 
 ```yaml
 services:
   kids-workspace:
-    image: ghcr.io/yuancute/kids-workspace:latest
+    image: syz789654/kids-workspace:latest
     container_name: kids-workspace
     restart: unless-stopped
     ports:

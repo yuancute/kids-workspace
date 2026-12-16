@@ -1,0 +1,21 @@
+# Docker Hub 免源码版 Compose（推荐：仿飞牛 / 飞牛 NAS 原生支持一键检测更新）
+# 代码推送到 GitHub 后，会自动构建并推送最新 amd64 / arm64 镜像到 Docker Hub
+services:
+  kids-workspace:
+    image: syz789654/kids-workspace:latest
+    container_name: kids-workspace
+    restart: unless-stopped
+    ports:
+      - "8780:8780"
+    environment:
+      TZ: Asia/Shanghai
+      KIDS_WORKSPACE_PORT: "8780"
+      KIDS_WORKSPACE_DATA_DIR: "/data"
+      # 首次启动时的家长管理初始密码（启动后也可在家长手机端随时修改）
+      KIDS_WORKSPACE_PARENT_PASSWORD: "1234"
+      # 可选代理：默认无需代理即可直连拉取 Lichess 官方题库；如遇晚高峰丢包再取消注释填入局域网代理
+      # HTTP_PROXY: "http://192.168.31.24:7890"
+      # HTTPS_PROXY: "http://192.168.31.24:7890"
+      NO_PROXY: "127.0.0.1,localhost,192.168.0.0/16,10.0.0.0/8,100.64.0.0/10"
+    volumes:
+      - ./data:/data
