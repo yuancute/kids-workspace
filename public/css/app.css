@@ -187,6 +187,19 @@ button {
   align-items: center;
   justify-content: center;
   font-size: 18px;
+  color: var(--text-main);
+  transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.icon-btn svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+.icon-btn.is-active {
+  background: var(--brand);
+  color: #fff;
 }
 
 .icon-btn:active {
@@ -439,11 +452,31 @@ button {
   border-radius: 999px;
 }
 
-/* 4×2 勋章 + 打卡一体化卡片墙（专为 MatePad 11 1280×800 横屏首屏完整展示优化） */
+/* 勋章 + 打卡一体化卡片墙（4 列或 3×3 自动适配 MatePad 11 横屏首屏全览） */
 .medal-checkin-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+}
+
+.medal-checkin-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+
+.medal-checkin-grid.cols-3 .medal-checkin-card {
+  padding: 11px 14px;
+  gap: 8px;
+}
+
+.medal-checkin-grid.cols-3 .mc-medal-wrap {
+  width: 50px;
+  height: 50px;
+  font-size: 25px;
+}
+
+.medal-checkin-grid.cols-3 .mc-rule-line {
+  min-height: 30px;
 }
 
 .medal-checkin-card {
@@ -581,6 +614,25 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.mc-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.mc-actions .btn {
+  white-space: nowrap;
+}
+
+.chess-rule-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .mc-progress-chip {
@@ -775,10 +827,20 @@ button {
   .medal-checkin-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .medal-checkin-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .medal-checkin-grid.cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 560px) {
-  .medal-checkin-grid {
+  .medal-checkin-grid,
+  .medal-checkin-grid.cols-3 {
     grid-template-columns: 1fr;
   }
 }
@@ -1488,7 +1550,35 @@ button {
 }
 
 .modal-title { margin: 0 0 8px; font-size: 22px; font-weight: 900; }
-.modal-desc { margin: 0 0 18px; font-size: 15px; color: var(--text-sub); }
+.modal-desc { margin: 0 0 14px; font-size: 15px; color: var(--text-sub); }
+
+.award-praise-bubble {
+  background: linear-gradient(135deg, #fff8e7 0%, #fef1d3 100%);
+  border: 1.5px solid #f2cf7e;
+  border-radius: 16px;
+  padding: 13px 15px;
+  margin: 0 0 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.award-praise-text {
+  font-size: 15px;
+  line-height: 1.6;
+  font-weight: 800;
+  color: #6b3f04;
+}
+
+.award-replay-btn {
+  align-self: flex-end;
+  padding: 5px 12px;
+  font-size: 13px;
+  background: #fff;
+  border: 1px solid #ebca7f;
+  color: #7c4905;
+}
 
 .confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 160; overflow: hidden; }
 .confetti-piece { position: absolute; top: -14px; width: 11px; height: 17px; border-radius: 3px; animation: confettiFall 2.3s ease-out forwards; }

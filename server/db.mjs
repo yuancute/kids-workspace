@@ -6,11 +6,12 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import {
+  DEFAULT_CHECKIN_ITEM_MAP,
   DEFAULT_CHECKIN_ITEMS,
   DEFAULT_CHESS_PLAN,
   DRILL_COURSES,
   expandThemeKeys,
-  GRAND_SLAM_VOICE_LINES,
+  GRAND_SLAM_VOICE_CLIPS,
   PATTERN_COURSES,
   THEME_LIST
 } from './catalog.mjs';
@@ -303,14 +304,15 @@ function initDefaults(db) {
   setSettingIfMissing(db, 'daily_plan_json', JSON.stringify(DEFAULT_CHESS_PLAN));
   setSettingIfMissing(db, 'total_stars', '0');
 
-  // 初始化默认 8 项打卡配置
+  // 初始化默认打卡配置（全新数据库写入全部 9 项）
+  const insertItem = db.prepare(`
+    INSERT OR IGNORE INTO checkin_items
+      (key, name, badge_name, icon, color, mode, weekly_target, reward_cents, enabled, sort_order, desc, voice_lines_json)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+  `);
+
   const countRow = db.prepare('SELECT COUNT(*) AS cnt FROM checkin_items').get();
   if (!countRow || Number(countRow.cnt) === 0) {
-    const insertItem = db.prepare(`
-      INSERT OR IGNORE INTO checkin_items
-        (key, name, badge_name, icon, color, mode, weekly_target, reward_cents, enabled, sort_order, desc, voice_lines_json)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
-    `);
     for (const item of DEFAULT_CHECKIN_ITEMS) {
       insertItem.run(
         item.key,
@@ -323,8 +325,52 @@ function initDefaults(db) {
         item.rewardCents,
         item.sortOrder,
         item.desc,
-        JSON.stringify(item.voiceLines)
+        JSON.stringify(item.voiceClips || item.voiceLines || [])
       );
+    }
+    setSettingIfMissing(db, 'checkin_migration_v2', '1');
+  }
+
+  // 老数据库平滑升级（v2：新增“你真棒”打卡项、更新象棋手动打卡说明、升级为真实人声鼓励语音配置）
+  const migratedV2 = db.prepare('SELECT value FROM settings WHERE key = ?').get('checkin_migration_v2')?.value;
+  if (migratedV2 !== '1') {
+    db.exec('BEGIN');
+    try {
+      for (const item of DEFAULT_CHECKIN_ITEMS) {
+        insertItem.run(
+          item.key,
+          item.name,
+          item.badgeName,
+          item.icon,
+          item.color,
+          item.mode,
+          item.weeklyTarget,
+          item.rewardCents,
+          item.sortOrder,
+          item.desc,
+          JSON.stringify(item.voiceClips || item.voiceLines || [])
+        );
+
+        // 保留家长改过的名称、勋章名、每周目标、金额与启停状态，仅同步新版鼓励语音与下棋双模式说明
+        if (item.key === 'chess_puzzle' || item.key === 'chess_game') {
+          db.prepare('UPDATE checkin_items SET desc = ?, voice_lines_json = ? WHERE key = ?').run(
+            item.desc,
+            JSON.stringify(item.voiceClips || item.voiceLines || []),
+            item.key
+          );
+        } else {
+          db.prepare('UPDATE checkin_items SET voice_lines_json = ? WHERE key = ?').run(
+            JSON.stringify(item.voiceClips || item.voiceLines || []),
+            item.key
+          );
+        }
+      }
+      db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run('checkin_migration_v2', '1');
+      db.exec('COMMIT');
+      console.log('已自动完成打卡配置升级（新增“你真棒”项目、支持国象手动打卡并升级真实鼓励语音）！');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      console.error('升级打卡配置失败：', err);
     }
   }
 }
@@ -428,19 +474,66 @@ export function getWeekEarnedCents(weekKey) {
   return Math.max(0, Number(row?.total || 0));
 }
 
-export function pickVoiceLine(item) {
-  const lines = Array.isArray(item.voiceLines) && item.voiceLines.length > 0
-    ? item.voiceLines
-    : [`太棒啦！${item.name}打卡成功，获得${item.badgeName}勋章，零花钱增加${(item.rewardCents / 100).toFixed(item.rewardCents % 100 === 0 ? 0 : 2)}元！`];
-  return lines[Math.floor(Math.random() * lines.length)];
+const lastVoiceIndexMap = new Map();
+
+function pickNonRepeatingIndex(bucketKey, length) {
+  if (length <= 1) return 0;
+  const prev = lastVoiceIndexMap.get(bucketKey);
+  let idx = Math.floor(Math.random() * length);
+  if (idx === prev) {
+    idx = (idx + 1 + Math.floor(Math.random() * (length - 1))) % length;
+  }
+  lastVoiceIndexMap.set(bucketKey, idx);
+  return idx;
 }
 
-export function pickGrandSlamVoiceLine(rewardCents) {
-  if (rewardCents === 200) {
-    return GRAND_SLAM_VOICE_LINES[Math.floor(Math.random() * GRAND_SLAM_VOICE_LINES.length)];
+function normalizeVoiceClips(item) {
+  const raw = Array.isArray(item.voiceLines) ? item.voiceLines : [];
+  const defaultClips = DEFAULT_CHECKIN_ITEM_MAP[item.key]?.voiceClips || [];
+
+  if (raw.length > 0) {
+    return raw.map((entry, idx) => {
+      if (entry && typeof entry === 'object' && typeof entry.text === 'string') {
+        return {
+          text: entry.text,
+          audioUrl: typeof entry.audio === 'string' ? entry.audio : (defaultClips[idx]?.audio || '')
+        };
+      }
+      return {
+        text: String(entry || ''),
+        audioUrl: defaultClips[idx]?.audio || ''
+      };
+    }).filter((c) => c.text);
   }
-  const yuan = formatYuanPlain(rewardCents);
-  return `哇塞！恭喜完成本周超级大满贯！所有勋章全部点亮，额外奖励零花钱${yuan}元！`;
+
+  if (defaultClips.length > 0) {
+    return defaultClips.map((clip) => ({ text: clip.text, audioUrl: clip.audio }));
+  }
+
+  return [{
+    text: `你真棒呀！认真完成了${item.name}，这份努力和坚持特别值得表扬，继续加油哦！`,
+    audioUrl: '/audio/praise/awesome_1.mp3'
+  }];
+}
+
+export function pickVoiceClip(item) {
+  const clips = normalizeVoiceClips(item);
+  const idx = pickNonRepeatingIndex(`item:${item.key}`, clips.length);
+  return clips[idx];
+}
+
+export function pickVoiceLine(item) {
+  return pickVoiceClip(item).text;
+}
+
+export function pickGrandSlamVoiceClip() {
+  const idx = pickNonRepeatingIndex('grand_slam', GRAND_SLAM_VOICE_CLIPS.length);
+  const clip = GRAND_SLAM_VOICE_CLIPS[idx];
+  return { text: clip.text, audioUrl: clip.audio };
+}
+
+export function pickGrandSlamVoiceLine() {
+  return pickGrandSlamVoiceClip().text;
 }
 
 export function formatYuanPlain(cents) {
@@ -529,14 +622,19 @@ export function recordCheckin({ itemKey, source = 'child', note = '', dateStr = 
     throw err;
   }
 
+  const voiceClip = pickVoiceClip(item);
+  const grandSlamClip = grandSlamAchievedNow ? pickGrandSlamVoiceClip() : null;
+
   return {
     recordId,
     item,
     rewardCents,
-    voiceText: pickVoiceLine(item),
+    voiceText: voiceClip.text,
+    voiceAudioUrl: voiceClip.audioUrl,
     grandSlamAchievedNow,
     grandSlamRewardCents: grandSlamAchievedNow ? grandSlamRewardCents : 0,
-    grandSlamVoiceText: grandSlamAchievedNow ? pickGrandSlamVoiceLine(grandSlamRewardCents) : '',
+    grandSlamVoiceText: grandSlamClip ? grandSlamClip.text : '',
+    grandSlamVoiceAudioUrl: grandSlamClip ? grandSlamClip.audioUrl : '',
     balanceCents: getWalletBalanceCents()
   };
 }
@@ -645,13 +743,19 @@ export function getWorkspaceOverview(dateStr = getTodayStr()) {
   const weekTotalBadges = weekRows.reduce((s, r) => s + Number(r.cnt), 0);
   const todayTotalBadges = todayRows.reduce((s, r) => s + Number(r.cnt), 0);
 
-  // 下棋自动打卡规则实时进度
+  // 下棋自动打卡规则实时进度（只统计线上自动打卡次数，避免纸质作业手动打卡影响线上刷题计数）
   const puzzleThreshold = Math.max(1, Number(getSetting('chess_puzzle_checkin_threshold', '5')) || 5);
   const gameMinRounds = Math.max(1, Number(getSetting('chess_game_min_rounds', '8')) || 8);
   const todayLog = ensureDailyLog(dateStr);
   const todaySolvedPuzzles = Number(todayLog.puzzles_solved || 0);
-  const puzzleAwardedToday = todayCountMap.chess_puzzle || 0;
-  const puzzleProgressCurrent = todaySolvedPuzzles - puzzleAwardedToday * puzzleThreshold;
+  const puzzleAutoAwardedToday = Number(
+    db.prepare(`
+      SELECT COUNT(*) AS cnt
+      FROM checkin_records
+      WHERE item_key = 'chess_puzzle' AND date_str = ? AND source = 'auto_chess' AND revoked = 0
+    `).get(dateStr)?.cnt || 0
+  );
+  const puzzleProgressCurrent = todaySolvedPuzzles - puzzleAutoAwardedToday * puzzleThreshold;
 
   const grandSlamRow = db.prepare('SELECT * FROM weekly_grand_slams WHERE week_key = ? AND revoked = 0').get(weekInfo.weekKey);
   const grandSlamRewardCents = Number(getSetting('grand_slam_reward_cents', '200')) || 200;
@@ -665,10 +769,10 @@ export function getWorkspaceOverview(dateStr = getTodayStr()) {
 
     if (item.mode === 'auto_puzzle') {
       const cur = Math.max(0, Math.min(puzzleThreshold, puzzleProgressCurrent));
-      ruleHint = `每答对 ${puzzleThreshold} 道象棋题自动打卡（本轮已对 ${cur}/${puzzleThreshold} 题）`;
-      progressText = `本轮进度 ${cur}/${puzzleThreshold} 题 · 本周 ${weekCount} 枚`;
+      ruleHint = `线上每答对 ${puzzleThreshold} 题自动打卡（本轮 ${cur}/${puzzleThreshold}），纸质作业可手动打卡`;
+      progressText = `线上 ${cur}/${puzzleThreshold} 题 · 本周 ${weekCount} 枚`;
     } else if (item.mode === 'auto_game') {
-      ruleHint = `完整下完 1 盘人机棋（至少 ${gameMinRounds} 回合或成功将死电脑）自动打卡`;
+      ruleHint = `线上满 ${gameMinRounds} 回合或将杀自动打卡，线下对弈也可手动打卡`;
       progressText = `今日 ${todayCount} 枚 · 本周 ${weekCount} 枚`;
     } else {
       progressText = `今日 ${todayCount} 枚 · 本周 ${weekCount} 枚`;

@@ -23,6 +23,9 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
   '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
@@ -56,10 +59,41 @@ function serveStaticFile(req, res, reqPath) {
   }
 
   const ext = path.extname(fullPath).toLowerCase();
-  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-  const cacheControl = ext === '.html' ? 'no-cache' : 'public, max-age=86400';
+  const baseName = path.basename(fullPath).toLowerCase();
+  const contentType = baseName === 'manifest.json'
+    ? 'application/manifest+json; charset=utf-8'
+    : (MIME_TYPES[ext] || 'application/octet-stream');
+  const cacheControl = (ext === '.html' || baseName === 'sw.js' || baseName === 'manifest.json')
+    ? 'no-cache'
+    : 'public, max-age=86400';
 
   const rawBuf = fs.readFileSync(fullPath);
+  const rangeHeader = req.headers.range;
+  if (rangeHeader && !COMPRESSIBLE_EXTS.has(ext)) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+    if (match) {
+      const total = rawBuf.length;
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(total - 1, Number(match[2])) : total - 1;
+      if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && start <= end && start < total) {
+        const chunk = rawBuf.subarray(start, end + 1);
+        res.writeHead(206, {
+          'Content-Type': contentType,
+          'Cache-Control': cacheControl,
+          ETag: etag,
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Content-Length': chunk.length
+        });
+        res.end(chunk);
+        return;
+      }
+      res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+      res.end();
+      return;
+    }
+  }
+
   const acceptEncoding = String(req.headers['accept-encoding'] || '');
   const canGzip = COMPRESSIBLE_EXTS.has(ext) && rawBuf.length >= 512 && acceptEncoding.includes('gzip');
 
@@ -69,6 +103,9 @@ function serveStaticFile(req, res, reqPath) {
     ETag: etag,
     Vary: 'Accept-Encoding'
   };
+  if (!COMPRESSIBLE_EXTS.has(ext)) {
+    headers['Accept-Ranges'] = 'bytes';
+  }
 
   if (canGzip) {
     const zipped = zlib.gzipSync(rawBuf);

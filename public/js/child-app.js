@@ -6,15 +6,15 @@ import { generateRandomDrillFen } from './drill-generator.js';
 import { chooseAiMove, getHintMove } from './engine.js';
 import { PIECE_CN_NAME } from './pieces.js';
 import {
-  playBadgeFanfare,
   playCaptureSound,
   playCheckSound,
-  playGrandSlamFanfare,
   playMoveSound,
+  playPraiseVoice,
   playSuccessSound,
   playWrongSound,
   setAudioConfig,
-  speakPraise
+  stopPraiseVoice,
+  unlockPraiseAudio
 } from './sound.js';
 
 const state = {
@@ -48,6 +48,7 @@ const state = {
   pendingCheckinItem: null,
   // 庆典弹窗队列（例如普通勋章 + 本周大满贯连续播报不冲突）
   awardQueue: [],
+  currentAwardItem: null,
 
   // 象棋刷题 + 外出隧道预加载缓存队列（每次批拉 10 题，0 毫秒秒切！）
   puzzleBoard: null,
@@ -160,7 +161,8 @@ function enqueueCheckinCelebration(awarded) {
     moneyText: `💰 零花钱 +${yuanStr} 元`,
     title: `${awarded.item?.name || '项目'}打卡成功！`,
     desc: `恭喜获得【${awarded.item?.badgeName || '成长勋章'}】勋章！当前累计余额：${formatYuan(awarded.balanceCents)} 元`,
-    voiceText: awarded.voiceText
+    voiceText: awarded.voiceText,
+    voiceAudioUrl: awarded.voiceAudioUrl || ''
   });
 
   if (awarded.grandSlamAchievedNow) {
@@ -171,7 +173,8 @@ function enqueueCheckinCelebration(awarded) {
       moneyText: `👑 大满贯额外奖励 +${slamYuan} 元`,
       title: '本周超级大满贯达成！',
       desc: `本周全部勋章都点亮啦！你真是全能小达人，当前总余额：${formatYuan(awarded.balanceCents)} 元！`,
-      voiceText: awarded.grandSlamVoiceText
+      voiceText: awarded.grandSlamVoiceText,
+      voiceAudioUrl: awarded.grandSlamVoiceAudioUrl || ''
     });
   }
 
@@ -183,12 +186,16 @@ function enqueueCheckinCelebration(awarded) {
 
 function showNextAwardInQueue() {
   const modal = document.getElementById('awardModal');
+  stopPraiseVoice();
+
   if (state.awardQueue.length === 0) {
+    state.currentAwardItem = null;
     modal.classList.add('hidden');
     return;
   }
 
   const item = state.awardQueue.shift();
+  state.currentAwardItem = item;
   const box = document.getElementById('awardModalBox');
   box.classList.toggle('grand-slam-box', Boolean(item.isGrandSlam));
   document.getElementById('awardDiscIcon').textContent = item.icon;
@@ -197,17 +204,25 @@ function showNextAwardInQueue() {
   document.getElementById('awardDesc').textContent = item.desc;
   document.getElementById('awardCloseBtn').textContent = state.awardQueue.length > 0 ? '哇！还有超级惊喜 →' : '开心收下！';
 
-  modal.classList.remove('hidden');
-
-  if (item.isGrandSlam) {
-    playGrandSlamFanfare();
-    launchConfetti(true);
-  } else {
-    playBadgeFanfare();
-    launchConfetti(false);
-  }
+  const praiseBubble = document.getElementById('awardPraiseBubble');
+  const praiseTextEl = document.getElementById('awardPraiseText');
   if (item.voiceText) {
-    speakPraise(item.voiceText, { delayMs: 280 });
+    praiseTextEl.textContent = `“${item.voiceText}”`;
+    praiseBubble.classList.remove('hidden');
+  } else {
+    praiseBubble.classList.add('hidden');
+  }
+
+  modal.classList.remove('hidden');
+  launchConfetti(Boolean(item.isGrandSlam));
+
+  // 打卡完成不再播放电子合成音效，直接播放温暖真实的鼓励人声！
+  if (item.voiceAudioUrl || item.voiceText) {
+    playPraiseVoice({
+      audioUrl: item.voiceAudioUrl,
+      text: item.voiceText,
+      delayMs: 80
+    });
   }
 }
 
@@ -286,8 +301,10 @@ function renderWorkbenchHome() {
     slamPill.textContent = `🏆 本周大满贯 ${gs.metCount}/${gs.totalCount}（全亮奖 +${formatYuan(gs.rewardCents)}元）`;
   }
 
-  // 勋章展示 + 打卡一体化 4×2 卡片墙（MatePad 11 横屏一屏全览，免上下翻找）
+  // 勋章展示 + 打卡一体化卡片墙（9 项自动采用 3×3 满格对称布局，MatePad 11 横屏一屏全览）
   const grid = document.getElementById('wbCheckinGrid');
+  const useThreeCols = wb.items.length === 5 || wb.items.length === 6 || wb.items.length >= 9;
+  grid.classList.toggle('cols-3', useThreeCols);
   grid.innerHTML = wb.items.map((it) => {
     const isChess = it.mode !== 'direct';
     const rewardText = `+${formatYuan(it.rewardCents)}元`;
@@ -298,11 +315,21 @@ function renderWorkbenchHome() {
 
     let btnHtml = '';
     if (it.mode === 'direct') {
-      btnHtml = `<button type="button" class="btn btn-primary wb-direct-btn" data-key="${it.key}" style="padding:8px 14px; font-size:14px;">打卡</button>`;
+      btnHtml = `<div class="mc-actions"><button type="button" class="btn btn-primary wb-direct-btn" data-key="${it.key}" style="padding:7px 14px; font-size:14px;">打卡</button></div>`;
     } else if (it.mode === 'auto_puzzle') {
-      btnHtml = `<button type="button" class="btn btn-amber wb-go-puzzle-btn" style="padding:8px 12px; font-size:14px;">去刷题</button>`;
+      btnHtml = `
+        <div class="mc-actions">
+          <button type="button" class="btn btn-amber wb-go-puzzle-btn" style="padding:7px 10px; font-size:13px;">去刷题</button>
+          <button type="button" class="btn btn-primary wb-direct-btn" data-key="${it.key}" style="padding:7px 10px; font-size:13px;">打卡</button>
+        </div>
+      `;
     } else {
-      btnHtml = `<button type="button" class="btn btn-amber wb-go-play-btn" style="padding:8px 12px; font-size:14px;">去对弈</button>`;
+      btnHtml = `
+        <div class="mc-actions">
+          <button type="button" class="btn btn-amber wb-go-play-btn" style="padding:7px 10px; font-size:13px;">去对弈</button>
+          <button type="button" class="btn btn-primary wb-direct-btn" data-key="${it.key}" style="padding:7px 10px; font-size:13px;">打卡</button>
+        </div>
+      `;
     }
 
     return `
@@ -436,15 +463,24 @@ function launchChessPlanItem(planItem) {
 }
 
 function openConfirmCheckinModal(item) {
+  unlockPraiseAudio();
   state.pendingCheckinItem = item;
+  const yuan = formatYuan(item.rewardCents);
   document.getElementById('confirmCheckinIcon').textContent = item.icon;
   document.getElementById('confirmCheckinTitle').textContent = `确认完成【${item.name}】啦？`;
-  document.getElementById('confirmCheckinDesc').textContent =
-    `打卡成功后将立刻获得【${item.badgeName}】勋章，零花钱 +${formatYuan(item.rewardCents)} 元！`;
+
+  let descText = `打卡成功后将立刻获得【${item.badgeName}】勋章，零花钱 +${yuan} 元！`;
+  if (item.mode === 'auto_puzzle') {
+    descText = `完成老师的纸质国际象棋作业或线下练习后可直接手动打卡！将立刻获得【${item.badgeName}】勋章，零花钱 +${yuan} 元！`;
+  } else if (item.mode === 'auto_game') {
+    descText = `在线下棋盘完成了国际象棋对弈或练习后可直接手动打卡！将立刻获得【${item.badgeName}】勋章，零花钱 +${yuan} 元！`;
+  }
+  document.getElementById('confirmCheckinDesc').textContent = descText;
   document.getElementById('confirmCheckinModal').classList.remove('hidden');
 }
 
 async function submitDirectCheckin() {
+  unlockPraiseAudio();
   const item = state.pendingCheckinItem;
   if (!item) return;
   document.getElementById('confirmCheckinModal').classList.add('hidden');
@@ -608,24 +644,33 @@ function renderChessCheckinStrip() {
     `;
   }
 
+  const puzzleItem = wb.items.find((x) => x.key === 'chess_puzzle');
+  const gameItem = wb.items.find((x) => x.key === 'chess_game');
+
   document.getElementById('chessCheckinStrip').innerHTML = `
     <div class="chess-rule-banner">
       <div>
-        <div style="font-weight:900; font-size:15px;">🧩 下棋 · 习题自动打卡（+1 元）</div>
+        <div style="font-weight:900; font-size:15px;">🧩 下棋 · 习题打卡（+1 元）</div>
         <div style="font-size:13px; color:#7d4e08; margin-top:2px;">
-          本轮已答对 <strong>${cur} / ${rules.puzzleThreshold}</strong> 题，再答对 <strong>${need}</strong> 题立刻领【战术小大师】勋章！
+          线上本轮已答对 <strong>${cur} / ${rules.puzzleThreshold}</strong> 题，再答对 <strong>${need}</strong> 题自动打卡；完成老师纸质作业也可直接手动打卡！
         </div>
       </div>
-      <button type="button" class="btn btn-amber" id="stripGoPuzzleBtn" style="padding:8px 12px; font-size:13px;">去刷题</button>
+      <div class="chess-rule-actions">
+        <button type="button" class="btn btn-amber" id="stripGoPuzzleBtn" style="padding:8px 12px; font-size:13px;">去刷题</button>
+        ${puzzleItem ? '<button type="button" class="btn btn-primary" id="stripManualPuzzleBtn" style="padding:8px 12px; font-size:13px;">纸质打卡</button>' : ''}
+      </div>
     </div>
     <div class="chess-rule-banner" style="background:var(--brand-light); border-color:#b7ddc6;">
       <div>
-        <div style="font-weight:900; font-size:15px; color:var(--brand);">🤖 下棋 · 对弈自动打卡（+1 元）</div>
+        <div style="font-weight:900; font-size:15px; color:var(--brand);">🤖 下棋 · 对弈打卡（+1 元）</div>
         <div style="font-size:13px; color:#2b6346; margin-top:2px;">
-          完整下完 1 盘人机棋（满 ${rules.gameMinRounds} 回合或直接将死电脑）立刻领【棋盘小勇士】勋章！
+          线上完整下完 1 盘人机棋（满 ${rules.gameMinRounds} 回合或将死电脑）自动打卡；线下摆盘对弈也可手动打卡！
         </div>
       </div>
-      <button type="button" class="btn btn-primary" id="stripGoPlayBtn" style="padding:8px 12px; font-size:13px;">去对弈</button>
+      <div class="chess-rule-actions">
+        <button type="button" class="btn btn-amber" id="stripGoPlayBtn" style="padding:8px 12px; font-size:13px;">去对弈</button>
+        ${gameItem ? '<button type="button" class="btn btn-primary" id="stripManualGameBtn" style="padding:8px 12px; font-size:13px;">手动打卡</button>' : ''}
+      </div>
     </div>
   `;
 
@@ -633,7 +678,13 @@ function renderChessCheckinStrip() {
     state.puzzleMistakesMode = false;
     switchChessView('puzzle');
   });
+  document.getElementById('stripManualPuzzleBtn')?.addEventListener('click', () => {
+    if (puzzleItem) openConfirmCheckinModal(puzzleItem);
+  });
   document.getElementById('stripGoPlayBtn')?.addEventListener('click', () => switchChessView('play'));
+  document.getElementById('stripManualGameBtn')?.addEventListener('click', () => {
+    if (gameItem) openConfirmCheckinModal(gameItem);
+  });
 }
 
 function renderChessPlan() {
@@ -1790,23 +1841,35 @@ function bindEvents() {
   });
   document.getElementById('backToCourseDirBtn').addEventListener('click', () => switchChessView('overview'));
 
-  // 音效与语音表扬独立开关
+  // 首次触摸或点击时静默解锁浏览器真实人声播放通道
+  window.addEventListener('pointerdown', unlockPraiseAudio, { once: true, passive: true });
+
+  // 下棋提示音效与打卡鼓励语音独立开关
   document.getElementById('soundToggleBtn').addEventListener('click', async () => {
     const next = !(state.workspace?.soundEnabled ?? true);
     if (state.workspace) state.workspace.soundEnabled = next;
     setAudioConfig({ sound: next });
     document.getElementById('soundToggleBtn').textContent = next ? '🔊' : '🔇';
-    showToast(next ? '已开启提示音效' : '已关闭提示音效');
+    showToast(next ? '已开启下棋提示音效' : '已关闭下棋提示音效');
     apiFetch('/api/child/audio', { method: 'POST', body: JSON.stringify({ soundEnabled: next }) }).catch(() => {});
   });
 
   document.getElementById('voiceToggleBtn').addEventListener('click', async () => {
+    unlockPraiseAudio();
     const next = !(state.workspace?.voiceEnabled ?? true);
     if (state.workspace) state.workspace.voiceEnabled = next;
     setAudioConfig({ voice: next });
     document.getElementById('voiceToggleBtn').textContent = next ? '🗣️' : '🔕';
-    showToast(next ? '已开启语音表扬' : '已静音语音表扬');
-    if (next) speakPraise('语音表扬已开启，加油哦！', { delayMs: 50 });
+    showToast(next ? '已开启打卡鼓励语音' : '已静音打卡鼓励语音');
+    if (next) {
+      playPraiseVoice({
+        audioUrl: '/audio/praise/voice_on.mp3',
+        text: '鼓励语音已经打开啦，每次认真打卡完成，我都会在这里为你加油夸奖哦！',
+        delayMs: 30
+      });
+    } else {
+      stopPraiseVoice();
+    }
     apiFetch('/api/child/audio', { method: 'POST', body: JSON.stringify({ voiceEnabled: next }) }).catch(() => {});
   });
 
@@ -1817,7 +1880,18 @@ function bindEvents() {
   });
   document.getElementById('doCheckinBtn').addEventListener('click', submitDirectCheckin);
 
-  // 勋章庆典弹窗关闭（自动接力展示大满贯弹窗）
+  // 勋章庆典弹窗重听与关闭（自动接力展示大满贯弹窗）
+  document.getElementById('awardReplayVoiceBtn').addEventListener('click', () => {
+    unlockPraiseAudio();
+    const cur = state.currentAwardItem;
+    if (!cur) return;
+    playPraiseVoice({
+      audioUrl: cur.voiceAudioUrl,
+      text: cur.voiceText,
+      delayMs: 0,
+      force: true
+    });
+  });
   document.getElementById('awardCloseBtn').addEventListener('click', showNextAwardInQueue);
 
   // 棋子将杀闯关按钮
@@ -1914,7 +1988,79 @@ function bindEvents() {
   });
 }
 
+// ==================== PWA 服务工作线程与顶栏一键全屏 ====================
+
+const FULLSCREEN_ENTER_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+const FULLSCREEN_EXIT_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+
+function registerPwaServiceWorker() {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (!window.isSecureContext) return;
+  const doRegister = () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
+      // 忽略偶发注册失败，不影响正常页面使用
+    });
+  };
+  if (document.readyState === 'complete') {
+    doRegister();
+  } else {
+    window.addEventListener('load', doRegister, { once: true });
+  }
+}
+
+function setupFullscreenToggle() {
+  const btn = document.getElementById('fullscreenToggleBtn');
+  if (!btn) return;
+
+  const isStandaloneApp =
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.matchMedia?.('(display-mode: fullscreen)')?.matches ||
+    window.navigator.standalone === true;
+
+  const docEl = document.documentElement;
+  const canFullscreen = Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+  if (isStandaloneApp || !canFullscreen) {
+    btn.classList.add('hidden');
+    return;
+  }
+
+  const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const syncBtnState = () => {
+    const active = Boolean(getFsEl());
+    btn.innerHTML = active ? FULLSCREEN_EXIT_SVG : FULLSCREEN_ENTER_SVG;
+    btn.title = active ? '退出全屏' : '全屏显示';
+    btn.setAttribute('aria-label', btn.title);
+    btn.classList.toggle('is-active', active);
+  };
+
+  btn.classList.remove('hidden');
+  syncBtnState();
+
+  btn.addEventListener('click', async () => {
+    try {
+      if (getFsEl()) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+      } else {
+        if (docEl.requestFullscreen) await docEl.requestFullscreen({ navigationUI: 'hide' });
+        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+      }
+    } catch {
+      showToast('当前浏览器暂不支持一键全屏，建议使用 Edge 安装为桌面应用');
+    } finally {
+      syncBtnState();
+    }
+  });
+
+  document.addEventListener('fullscreenchange', syncBtnState);
+  document.addEventListener('webkitfullscreenchange', syncBtnState);
+}
+
 async function init() {
+  registerPwaServiceWorker();
+  setupFullscreenToggle();
   bindEvents();
   try {
     const data = await apiFetch('/api/child/bootstrap');

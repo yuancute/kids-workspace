@@ -2,7 +2,27 @@
 
 import { Chess } from '/vendor/chess.js';
 import { ChessBoardUI } from './board.js';
-import { playBadgeFanfare, speakPraise } from './sound.js';
+import { playPraiseVoice, unlockPraiseAudio } from './sound.js';
+
+const PARENT_DEMO_CLIPS = [
+  {
+    audioUrl: '/audio/praise/awesome_1.mp3',
+    text: '你真的太棒啦！今天的表现超级优秀，看到你这么认真、懂事又努力，大家都为你感到骄傲！'
+  },
+  {
+    audioUrl: '/audio/praise/chess_puzzle_3.mp3',
+    text: '哇，战术小大师上线啦！不管是纸上做题还是棋盘推演，你认真思考的样子都特别厉害，继续保持！'
+  },
+  {
+    audioUrl: '/audio/praise/chores_1.mp3',
+    text: '哇，你主动帮家里干活啦！这么勤劳懂事的小帮手，爸爸妈妈心里暖暖的，继续加油呀！'
+  },
+  {
+    audioUrl: '/audio/praise/grand_slam_1.mp3',
+    text: '哇塞，太了不起啦！本周所有的成长项目你全部都完成了，超级大满贯达成！你是自律又全能的超级小达人，为你欢呼！'
+  }
+];
+let parentDemoClipIdx = 0;
 
 const pState = {
   dashboard: null,
@@ -202,7 +222,11 @@ function renderCheckinTab(data) {
   document.getElementById('chessGameMinRoundsInput').value = data.settings.chessGameMinRounds;
 
   const editor = document.getElementById('checkinItemsEditor');
-  const modeLabel = { direct: '直接打卡', auto_puzzle: '象棋习题达标自动打', auto_game: '象棋对弈达标自动打' };
+  const modeLabel = {
+    direct: '手动打卡',
+    auto_puzzle: '线上自动 + 纸质手动打卡',
+    auto_game: '线上自动 + 线下手动打卡'
+  };
 
   editor.innerHTML = pState.checkinItemsDraft.map((it, idx) => `
     <div class="plan-editor-item" data-idx="${idx}">
@@ -722,11 +746,18 @@ function bindEvents() {
 
   document.getElementById('refreshDashBtn').addEventListener('click', loadDashboard);
 
-  // 试听语音
+  // 试听真实人声鼓励语音（无电子音效，轮流试听多条真实鼓励语）
   document.getElementById('testVoiceBtn').addEventListener('click', () => {
-    playBadgeFanfare();
-    const ok = speakPraise('太棒啦！打卡成功，获得闪亮勋章，零花钱增加一元！', { delayMs: 260 });
-    showToast(ok ? '正在播报测试音效与中文语音...' : '已播放音效（当前浏览器暂不支持中文语音朗读）');
+    unlockPraiseAudio();
+    const clip = PARENT_DEMO_CLIPS[parentDemoClipIdx % PARENT_DEMO_CLIPS.length];
+    parentDemoClipIdx += 1;
+    playPraiseVoice({
+      audioUrl: clip.audioUrl,
+      text: clip.text,
+      delayMs: 0,
+      force: true
+    });
+    showToast(`正在播报鼓励语音：“${clip.text.slice(0, 22)}...”`);
   });
 
   // 保存大满贯与下棋自动打卡规则
@@ -745,14 +776,14 @@ function bindEvents() {
     }
   });
 
-  // 保存 8 项打卡配置
+  // 保存打卡项目配置
   document.getElementById('saveCheckinItemsBtn').addEventListener('click', async () => {
     const res = await apiFetch('/api/parent/checkin-items', {
       method: 'PUT',
       body: JSON.stringify({ items: pState.checkinItemsDraft })
     });
     if (res.ok) {
-      showToast('8 项打卡规则已生效！');
+      showToast('打卡项目规则已生效！');
       await loadDashboard();
     } else {
       showToast(res.error || '保存失败');

@@ -12,10 +12,22 @@ export const DEFAULT_CHECKIN_ITEMS = [
     rewardCents: 100,
     sortOrder: 1,
     desc: '整理玩具、扫地、帮忙收碗筷等',
-    voiceLines: [
-      '太棒啦！做家务打卡成功，获得勤劳小能手勋章，零花钱增加一元！',
-      '你真是家里的小帮手！勤劳小能手勋章到手，余额加一元！',
-      '爱劳动的宝贝最闪亮！做家务打卡成功，奖励一元零花钱！'
+    voiceClips: [
+      {
+        id: 'chores_1',
+        audio: '/audio/praise/chores_1.mp3',
+        text: '哇，你主动帮家里干活啦！这么勤劳懂事的小帮手，爸爸妈妈心里暖暖的，继续加油呀！'
+      },
+      {
+        id: 'chores_2',
+        audio: '/audio/praise/chores_2.mp3',
+        text: '把事情收拾得整整齐齐，你真能干！爱劳动的小朋友最让人骄傲，为你竖起大拇指！'
+      },
+      {
+        id: 'chores_3',
+        audio: '/audio/praise/chores_3.mp3',
+        text: '辛苦啦小能手！今天又帮家里分担了家务，你的勤劳和贴心让大家特别开心，给你点个大大的赞！'
+      }
     ]
   },
   {
@@ -29,10 +41,22 @@ export const DEFAULT_CHECKIN_ITEMS = [
     rewardCents: 100,
     sortOrder: 2,
     desc: '认真完成舞蹈基本功或舞段练习',
-    voiceLines: [
-      '优美动人！舞蹈打卡成功，获得闪亮小舞者勋章，零花钱增加一元！',
-      '舞步真轻盈！闪亮小舞者勋章收入囊中，余额加一元！',
-      '太有范儿啦！舞蹈练习打卡成功，奖励一元零花钱！'
+    voiceClips: [
+      {
+        id: 'dance_1',
+        audio: '/audio/praise/dance_1.mp3',
+        text: '刚才跳得太美啦！你的每一个动作都认真又舒展，坚持练习的样子真的在发光呢！'
+      },
+      {
+        id: 'dance_2',
+        audio: '/audio/praise/dance_2.mp3',
+        text: '小舞者真棒！基本功虽然有一点点累，可你坚持下来了，这份毅力特别了不起！'
+      },
+      {
+        id: 'dance_3',
+        audio: '/audio/praise/dance_3.mp3',
+        text: '哇，舞步越来越轻盈优雅啦！每天多练一点点，舞台上闪闪发光的你一定会越来越自信！'
+      }
     ]
   },
   {
@@ -46,10 +70,22 @@ export const DEFAULT_CHECKIN_ITEMS = [
     rewardCents: 100,
     sortOrder: 3,
     desc: '专注练习古筝指法与曲目',
-    voiceLines: [
-      '琴声真动听！古筝打卡成功，获得小小演奏家勋章，零花钱增加一元！',
-      '指法越来越棒啦！小小演奏家勋章到手，余额加一元！',
-      '好听极了！古筝练习打卡成功，奖励一元零花钱！'
+    voiceClips: [
+      {
+        id: 'guzheng_1',
+        audio: '/audio/praise/guzheng_1.mp3',
+        text: '叮叮咚咚的琴声真好听！你静下心来认真弹琴的样子特别有气质，小小演奏家真厉害！'
+      },
+      {
+        id: 'guzheng_2',
+        audio: '/audio/praise/guzheng_2.mp3',
+        text: '手指拨弦越来越稳、越来越有感觉啦！只要每天用心练一会儿，优美的旋律就会一直陪着你！'
+      },
+      {
+        id: 'guzheng_3',
+        audio: '/audio/praise/guzheng_3.mp3',
+        text: '真棒呀！刚才练古筝的时候好专注，连曲子都变得更动听了，坚持下去你一定会越来越出色！'
+      }
     ]
   },
   {
@@ -63,10 +99,22 @@ export const DEFAULT_CHECKIN_ITEMS = [
     rewardCents: 100,
     sortOrder: 4,
     desc: '静心阅读绘本或课外好书',
-    voiceLines: [
-      '知识满满！读书打卡成功，获得智慧小书虫勋章，零花钱增加一元！',
-      '爱看书的宝贝最聪明！智慧小书虫勋章到手，余额加一元！',
-      '又学到新故事啦！读书打卡成功，奖励一元零花钱！'
+    voiceClips: [
+      {
+        id: 'reading_1',
+        audio: '/audio/praise/reading_1.mp3',
+        text: '又能安静下来看书啦，你真是个爱思考的小书虫！每一本好书都在悄悄给你增加智慧和力量呢！'
+      },
+      {
+        id: 'reading_2',
+        audio: '/audio/praise/reading_2.mp3',
+        text: '沉浸在书里的你特别迷人！今天又认识了新的故事和知识，爱阅读的好习惯会让你越来越聪明！'
+      },
+      {
+        id: 'reading_3',
+        audio: '/audio/praise/reading_3.mp3',
+        text: '太棒了！能放下别的事情专心读书，这份定力真了不起，书里的奇妙世界正等着你继续探索呢！'
+      }
     ]
   },
   {
@@ -80,10 +128,22 @@ export const DEFAULT_CHECKIN_ITEMS = [
     rewardCents: 100,
     sortOrder: 5,
     desc: '发挥想象力完成一幅绘画或手工',
-    voiceLines: [
-      '真有创意！画画打卡成功，获得创意小画家勋章，零花钱增加一元！',
-      '色彩太漂亮啦！创意小画家勋章到手，余额加一元！',
-      '小艺术家诞生啦！画画打卡成功，奖励一元零花钱！'
+    voiceClips: [
+      {
+        id: 'drawing_1',
+        audio: '/audio/praise/drawing_1.mp3',
+        text: '哇，你的想象力太丰富啦！色彩和线条都充满了你自己的想法，小小画家真了不起！'
+      },
+      {
+        id: 'drawing_2',
+        audio: '/audio/praise/drawing_2.mp3',
+        text: '这幅作品画得真用心！每一笔都能看出你的认真和创意，保持这份热爱，继续画出你的小宇宙吧！'
+      },
+      {
+        id: 'drawing_3',
+        audio: '/audio/praise/drawing_3.mp3',
+        text: '真有艺术范儿！你观察得好仔细，画出来的画面特别生动，为你满满的创造力鼓掌！'
+      }
     ]
   },
   {
@@ -97,10 +157,22 @@ export const DEFAULT_CHECKIN_ITEMS = [
     rewardCents: 100,
     sortOrder: 6,
     desc: '跳绳、跑步、打球或户外体能活动',
-    voiceLines: [
-      '元气满满！运动打卡成功，获得活力小健将勋章，零花钱增加一元！',
-      '身体棒棒哒！活力小健将勋章到手，余额加一元！',
-      '活力四射！运动打卡成功，奖励一元零花钱！'
+    voiceClips: [
+      {
+        id: 'sports_1',
+        audio: '/audio/praise/sports_1.mp3',
+        text: '动起来的样子元气满满！坚持锻炼能让身体越来越结实、精神越来越棒，活力小健将加油！'
+      },
+      {
+        id: 'sports_2',
+        audio: '/audio/praise/sports_2.mp3',
+        text: '出一身汗是不是特别畅快？你刚才不怕累、坚持运动的样子超级帅气，身体棒棒的干啥都有劲！'
+      },
+      {
+        id: 'sports_3',
+        audio: '/audio/praise/sports_3.mp3',
+        text: '太赞啦！今天又完成了一次运动打卡，多跑多跳长得高、心情好，你是精力充沛的小太阳！'
+      }
     ]
   },
   {
@@ -113,11 +185,23 @@ export const DEFAULT_CHECKIN_ITEMS = [
     weeklyTarget: 1,
     rewardCents: 100,
     sortOrder: 7,
-    desc: '在国际象棋模块每答对达标数习题自动打卡',
-    voiceLines: [
-      '聪明绝顶！国际象棋习题打卡成功，获得战术小大师勋章，零花钱增加一元！',
-      '妙手连连！战术小大师勋章到手，余额加一元！',
-      '棋艺又进步啦！下棋习题自动打卡成功，奖励一元零花钱！'
+    desc: '线上刷题达标自动打卡，完成纸质象棋作业也可手动打卡',
+    voiceClips: [
+      {
+        id: 'chess_puzzle_1',
+        audio: '/audio/praise/chess_puzzle_1.mp3',
+        text: '这道棋题难不倒你呀！动脑筋一步步想清楚的感觉真酷，小棋手的脑瓜越来越灵活啦！'
+      },
+      {
+        id: 'chess_puzzle_2',
+        audio: '/audio/praise/chess_puzzle_2.mp3',
+        text: '太聪明啦！认真钻研国际象棋习题，每一次思考都在让你变得更强大，棋艺又悄悄进步了一大步！'
+      },
+      {
+        id: 'chess_puzzle_3',
+        audio: '/audio/praise/chess_puzzle_3.mp3',
+        text: '哇，战术小大师上线啦！不管是纸上做题还是棋盘推演，你认真思考的样子都特别厉害，继续保持！'
+      }
     ]
   },
   {
@@ -130,18 +214,90 @@ export const DEFAULT_CHECKIN_ITEMS = [
     weeklyTarget: 1,
     rewardCents: 100,
     sortOrder: 8,
-    desc: '在国际象棋模块完成一盘达标人机对弈或残局将杀通关自动打卡',
-    voiceLines: [
-      '勇敢无畏！国际象棋对弈打卡成功，获得棋盘小勇士勋章，零花钱增加一元！',
-      '下得太精彩啦！棋盘小勇士勋章到手，余额加一元！',
-      '完整下完一盘好棋！下棋对弈自动打卡成功，奖励一元零花钱！'
+    desc: '线上人机对弈或将杀通关自动打卡，线下对弈也可手动打卡',
+    voiceClips: [
+      {
+        id: 'chess_game_1',
+        audio: '/audio/praise/chess_game_1.mp3',
+        text: '下完一盘完整的棋真了不起！敢于沉着思考、坚持到最后的小棋手，无论输赢都收获了满满的经验！'
+      },
+      {
+        id: 'chess_game_2',
+        audio: '/audio/praise/chess_game_2.mp3',
+        text: '棋盘上的你勇敢又专注！每认真对弈一盘，你的大局观和算路就会更厉害一点，为你鼓掌！'
+      },
+      {
+        id: 'chess_game_3',
+        audio: '/audio/praise/chess_game_3.mp3',
+        text: '精彩的一盘棋！你在棋盘前不急不躁、认真走好每一步，这份耐心和勇气就是最棒的棋手精神！'
+      }
     ]
+  },
+  {
+    key: 'awesome',
+    name: '你真棒',
+    badgeName: '超级小明星',
+    icon: '👍',
+    color: '#e85d4c',
+    mode: 'direct',
+    weeklyTarget: 1,
+    rewardCents: 100,
+    sortOrder: 9,
+    desc: '表现特别优秀、认真守约、主动帮忙或有小进步随时奖励',
+    voiceClips: [
+      {
+        id: 'awesome_1',
+        audio: '/audio/praise/awesome_1.mp3',
+        text: '你真的太棒啦！今天的表现超级优秀，看到你这么认真、懂事又努力，大家都为你感到骄傲！'
+      },
+      {
+        id: 'awesome_2',
+        audio: '/audio/praise/awesome_2.mp3',
+        text: '给你一朵大大的小红花！你用行动证明了自己有多厉害，记住这份自信和快乐，你永远是最闪亮的小明星！'
+      },
+      {
+        id: 'awesome_3',
+        audio: '/audio/praise/awesome_3.mp3',
+        text: '哇，必须狠狠夸夸你！今天的你特别让人惊喜，每一次小小的进步都值得被好好记住，继续做发光的自己吧！'
+      }
+    ]
+  }
+].map((item) => ({
+  ...item,
+  voiceLines: item.voiceClips.map((clip) => clip.text)
+}));
+
+export const DEFAULT_CHECKIN_ITEM_MAP = Object.fromEntries(
+  DEFAULT_CHECKIN_ITEMS.map((item) => [item.key, item])
+);
+
+export const GRAND_SLAM_VOICE_CLIPS = [
+  {
+    id: 'grand_slam_1',
+    audio: '/audio/praise/grand_slam_1.mp3',
+    text: '哇塞，太了不起啦！本周所有的成长项目你全部都完成了，超级大满贯达成！你是自律又全能的超级小达人，为你欢呼！'
+  },
+  {
+    id: 'grand_slam_2',
+    audio: '/audio/praise/grand_slam_2.mp3',
+    text: '恭喜你拿下本周超级大满贯！这一周你德智体美样样开花，坚持和努力终于点亮了全部勋章，爸爸妈妈为你超级骄傲！'
   }
 ];
 
-export const GRAND_SLAM_VOICE_LINES = [
-  '哇塞！恭喜你完成本周超级大满贯！所有勋章全部点亮，额外奖励零花钱两元！',
-  '太厉害啦！本周大满贯达成！你是全能超级小达人，额外奖励两元零花钱！'
+export const GRAND_SLAM_VOICE_LINES = GRAND_SLAM_VOICE_CLIPS.map((clip) => clip.text);
+
+export const EXTRA_VOICE_CLIPS = [
+  {
+    id: 'voice_on',
+    audio: '/audio/praise/voice_on.mp3',
+    text: '鼓励语音已经打开啦，每次认真打卡完成，我都会在这里为你加油夸奖哦！'
+  }
+];
+
+export const ALL_PRAISE_AUDIO_CLIPS = [
+  ...DEFAULT_CHECKIN_ITEMS.flatMap((item) => item.voiceClips),
+  ...GRAND_SLAM_VOICE_CLIPS,
+  ...EXTRA_VOICE_CLIPS
 ];
 
 // ================= 对标 Lichess“将杀”整块的 3 套残局实战闯关大课（共 17 关） =================

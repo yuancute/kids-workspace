@@ -5,7 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
-import { DRILL_COURSES, PATTERN_COURSES, THEME_LIST } from '../server/catalog.mjs';
+import {
+  ALL_PRAISE_AUDIO_CLIPS,
+  DEFAULT_CHECKIN_ITEMS,
+  DRILL_COURSES,
+  PATTERN_COURSES,
+  THEME_LIST
+} from '../server/catalog.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -52,4 +58,27 @@ for (const p of puzzles.slice(0, 200)) {
   }
 }
 
-console.log(`校验通过：17 个残局将杀关、4 套将杀模式、39 个独立专题、${puzzles.length} 道精选真题全部正常！`);
+// 4. 校验打卡项目配置（含“你真棒”）与全部真实人声鼓励语音 MP3 均已就绪
+assert.equal(DEFAULT_CHECKIN_ITEMS.length, 9, '应包含 9 个默认打卡项目');
+assert(DEFAULT_CHECKIN_ITEMS.some((it) => it.key === 'awesome' && it.name === '你真棒'), '应包含“你真棒”打卡项目');
+for (const clip of ALL_PRAISE_AUDIO_CLIPS) {
+  const mp3Path = path.join(ROOT, 'public', clip.audio.replace(/^\/+/, ''));
+  assert(fs.existsSync(mp3Path), `缺少鼓励语音文件：${clip.audio}`);
+  assert(fs.statSync(mp3Path).size > 2048, `鼓励语音文件异常偏小：${clip.audio}`);
+}
+
+// 5. 校验标准 PWA 清单、多尺寸 PNG 图标与 Service Worker
+const manifestPath = path.join(ROOT, 'public/manifest.json');
+assert(fs.existsSync(manifestPath), '缺少 public/manifest.json');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+assert.equal(manifest.display, 'standalone', 'manifest.display 应为 standalone');
+assert(Array.isArray(manifest.icons) && manifest.icons.some((i) => i.sizes === '192x192' && i.type === 'image/png'), '缺少 192x192 PNG 图标配置');
+assert(manifest.icons.some((i) => i.sizes === '512x512' && i.type === 'image/png'), '缺少 512x512 PNG 图标配置');
+for (const icon of manifest.icons) {
+  const p = path.join(ROOT, 'public', icon.src.replace(/^\/+/, ''));
+  assert(fs.existsSync(p) && fs.statSync(p).size > 200, `缺少或损坏的图标文件：${icon.src}`);
+}
+assert(fs.existsSync(path.join(ROOT, 'public/apple-touch-icon.png')), '缺少 apple-touch-icon.png');
+assert(fs.existsSync(path.join(ROOT, 'public/sw.js')), '缺少 public/sw.js');
+
+console.log(`校验通过：9 个打卡项、${ALL_PRAISE_AUDIO_CLIPS.length} 条真实鼓励语音、标准 PWA 配置与图标、17 个残局将杀关、4 套将杀模式、39 个独立专题、${puzzles.length} 道精选真题全部正常！`);

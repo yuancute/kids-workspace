@@ -6,8 +6,12 @@
   <meta name="theme-color" content="#2E6F4E" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="成长工作台" />
   <title>小小成长工作台</title>
   <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="stylesheet" href="/css/app.css" />
 </head>
@@ -38,8 +42,9 @@
       <div class="stat-chip" id="topBalanceChip" title="点击查看零花钱账本">
         💰 <span id="topBalanceText">0 元</span>
       </div>
-      <button type="button" class="icon-btn" id="voiceToggleBtn" title="语音表扬开关">🗣️</button>
-      <button type="button" class="icon-btn" id="soundToggleBtn" title="音效开关">🔊</button>
+      <button type="button" class="icon-btn" id="voiceToggleBtn" title="打卡鼓励语音开关">🗣️</button>
+      <button type="button" class="icon-btn" id="soundToggleBtn" title="下棋提示音效开关">🔊</button>
+      <button type="button" class="icon-btn hidden" id="fullscreenToggleBtn" title="全屏显示" aria-label="全屏显示"></button>
     </div>
   </header>
 
@@ -52,7 +57,7 @@
           <div class="hero-week-tag-sm" id="wbWeekTag">本周：--（周一勋章清零，零花钱永久累计）</div>
         </div>
 
-        <div class="grand-slam-pill" id="wbGrandSlamPill">🏆 大满贯 0 / 8（全亮奖 +2元）</div>
+        <div class="grand-slam-pill" id="wbGrandSlamPill">🏆 大满贯 0 / 9（全亮奖 +2元）</div>
 
         <div class="hero-compact-stats">
           <div class="wallet-mini-pill gold">
@@ -372,6 +377,10 @@
       <div class="money-pop-pill" id="awardMoneyPill">💰 零花钱 +1 元</div>
       <h2 class="modal-title" id="awardTitle">打卡成功！</h2>
       <p class="modal-desc" id="awardDesc">你获得了闪亮的勋章！</p>
+      <div class="award-praise-bubble hidden" id="awardPraiseBubble">
+        <div class="award-praise-text" id="awardPraiseText"></div>
+        <button type="button" class="btn btn-soft award-replay-btn" id="awardReplayVoiceBtn">🗣️ 再听一遍</button>
+      </div>
       <button type="button" class="btn btn-primary btn-lg btn-block" id="awardCloseBtn">开心收下！</button>
     </div>
   </div>

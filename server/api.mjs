@@ -292,20 +292,21 @@ export async function handleApiRequest(req, res, urlObj) {
       });
     }
 
-    // 2. 直接打卡（仅允许 mode === 'direct' 的 6 项，下棋两项必须通过象棋规则自动触发）
+    // 2. 孩子端手动打卡（支持全部已启用项目，含纸质/线下国际象棋练习手动打卡）
     if (method === 'POST' && pathname === '/api/child/checkin') {
       const body = await readJsonBody(req);
       const itemKey = String(body.itemKey || '').trim();
-      const note = String(body.note || '').trim().slice(0, 40);
+      const rawNote = String(body.note || '').trim().slice(0, 40);
       const item = getCheckinItems(true).find((i) => i.key === itemKey);
       if (!item) {
         return sendJson(req, res, 400, { ok: false, error: '未找到有效的打卡项目' });
       }
-      if (item.mode !== 'direct') {
-        return sendJson(req, res, 400, {
-          ok: false,
-          error: `【${item.name}】需要在国际象棋模块达标后自动打卡哦！`
-        });
+
+      let note = rawNote;
+      if (!note && item.mode === 'auto_puzzle') {
+        note = '纸质作业/线下习题手动打卡';
+      } else if (!note && item.mode === 'auto_game') {
+        note = '线下对弈/练棋手动打卡';
       }
 
       const today = getTodayStr();
@@ -443,7 +444,7 @@ export async function handleApiRequest(req, res, urlObj) {
           const alreadyAwardedToday = Number(
             db.prepare(`
               SELECT COUNT(*) AS cnt FROM checkin_records
-              WHERE item_key = 'chess_puzzle' AND date_str = ? AND revoked = 0
+              WHERE item_key = 'chess_puzzle' AND date_str = ? AND source = 'auto_chess' AND revoked = 0
             `).get(today)?.cnt || 0
           );
 
